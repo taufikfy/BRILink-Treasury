@@ -1,0 +1,705 @@
+import { useMemo, useState } from 'react';
+import { CalendarDays, Download, Printer, TrendingDown, TrendingUp } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import type { DailyBranchClosing, DailyClosing } from '../../types/database';
+import { formatRp } from '../../utils/format';
+
+type PeriodMode = 'monthly' | 'yearly';
+
+const MONTH_NAMES = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
+
+const MONTH_SHORT = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Agu',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des',
+];
+
+interface BucketRow {
+  key: string;
+  label: string;
+  shortLabel: string;
+  omzet: number;
+  profitBrilink: number;
+  profitPulsa: number;
+  totalProfit: number;
+  txCount: number;
+}
+
+interface BranchRankRow {
+  branchName: string;
+  omzet: number;
+  profitBrilink: number;
+  profitPulsa: number;
+  totalProfit: number;
+  txCount: number;
+}
+
+export function ProfitLossAnalytics() {
+  const { state, accounting, showToast } = useAuth();
+
+  const currentYear = Number(state.tanggalOperasional.slice(0, 4)) || new Date().getFullYear();
+  const currentMonth = Number(state.tanggalOperasional.slice(5, 7)) || new Date().getMonth() + 1;
+
+  const [mode, setMode] = useState<PeriodMode>('monthly');
+  const [selectedYear, setSelectedYear] = useState<number>(currentYear);
+  const [selectedMonth, setSelectedMonth] = useState<number>(currentMonth);
+  const [includeLiveToday, setIncludeLiveToday] = useState<boolean>(true);
+
+  // Build synthetic closing snapshot for today's unclosed live transactions
+  const liveTodayClosing = useMemo<DailyClosing | null>(() => {
+    if (!includeLiveToday || state.transactions.length === 0) return null;
+
+    let totalOmzet = 0;
+    let profitBrilink = 0;
+    let profitPulsa = 0;
+
+    const perBranch: Record<
+      string,
+      { omzet: number; profitBrilink: number; profitPulsa: number; txCount: number }
+    > = {};
+
+    state.transactions.forEach((tx) => {
+      const nom = tx.kategori === 'brilink' ? (tx.nominal ?? 0) : (tx.jual ?? 0);
+      const pBri = tx.kategori === 'brilink' ? (tx.feeAgen ?? 0) - (tx.feeBrilink ?? 0) : 0;
+      const pPulsa = tx.kategori === 'pulsa' ? (tx.jual ?? 0) - (tx.modal ?? 0) : 0;
+
+      totalOmzet += nom;
+      profitBrilink += pBri;
+      profitPulsa += pPulsa;
+
+      if (!perBranch[tx.branchId]) {
+        perBranch[tx.branchId] = { omzet: 0, profitBrilink: 0, profitPulsa: 0, txCount: 0 };
+      }
+      perBranch[tx.branchId].omzet += nom;
+      perBranch[tx.branchId].profitBrilink += pBri;
+      perBranch[tx.branchId].profitPulsa += pPulsa;
+      perBranch[tx.branchId].txCount += 1;
+    });
+
+    const branches: DailyBranchClosing[] = state.branches.map((b) => {
+      const bt = perBranch[b.id] ?? { omzet: 0, profitBrilink: 0, profitPulsa: 0, txCount: 0 };
+      return {
+        id: `live-${b.id}`,
+        closingId: 'live-today',
+        closingDate: state.tanggalOperasional,
+        branchId: b.id,
+        branchName: b.name,
+        cashAkhir: accounting.branches[b.id]?.cashAkhir ?? b.cashAwal,
+        omzet: bt.omzet,
+        profitBrilink: bt.profitBrilink,
+        profitPulsa: bt.profitPulsa,
+        totalProfit: bt.profitBrilink + bt.profitPulsa,
+        txCount: bt.txCount,
+      };
+    });
+
+    return {
+      id: 'live-today',
+      closingDate: state.tanggalOperasional,
+      saldoAkhirPusat: accounting.saldoPusat,
+      totalCashCabang: accounting.totalCashAll,
+      totalSaldoAkhir: accounting.totalSaldoAkhir,
+      totalOmzet,
+      profitBrilink,
+      profitPulsa,
+      totalProfit: profitBrilink + profitPulsa,
+      txCount: state.transactions.length,
+      branches,
+    };
+  }, [includeLiveToday, state, accounting]);
+
+  const allClosings = useMemo(() => {
+    const archived = state.closings ?? [];
+    return liveTodayClosing ? [liveTodayClosing, ...archived] : archived;
+  }, [state.closings, liveTodayClosing]);
+
+  const availableYears = useMemo(() => {
+    const years = new Set<number>([currentYear, currentYear - 1]);
+    allClosings.forEach((c) => {
+      const y = Number(c.closingDate.slice(0, 4));
+      if (y >= 2020) years.add(y);
+    });
+    return Array.from(years).sort((a, b) => b - a);
+  }, [allClosings, currentYear]);
+
+  const analysis = useMemo(() => {
+    const targetPrefix =
+      mode === 'monthly'
+        ? `${selectedYear}-${String(selectedMonth).padStart(2, '0')}`
+        : `${selectedYear}-`;
+
+    const prevMonthDate =
+      selectedMonth === 1
+        ? { y: selectedYear - 1, m: 12 }
+        : { y: selectedYear, m: selectedMonth - 1 };
+
+    const prevPrefix =
+      mode === 'monthly'
+        ? `${prevMonthDate.y}-${String(prevMonthDate.m).padStart(2, '0')}`
+        : `${selectedYear - 1}-`;
+
+    const periodClosings = allClosings.filter((c) => c.closingDate.startsWith(targetPrefix));
+    const prevClosings = allClosings.filter((c) => c.closingDate.startsWith(prevPrefix));
+
+    let totalOmzet = 0;
+    let profitBrilink = 0;
+    let profitPulsa = 0;
+    let totalProfit = 0;
+    let txCount = 0;
+
+    periodClosings.forEach((c) => {
+      totalOmzet += c.totalOmzet;
+      profitBrilink += c.profitBrilink;
+      profitPulsa += c.profitPulsa;
+      totalProfit += c.totalProfit;
+      txCount += c.txCount;
+    });
+
+    const prevProfit = prevClosings.reduce((acc, c) => acc + c.totalProfit, 0);
+    const hasPrevData = prevClosings.length > 0;
+    const growthPct =
+      hasPrevData && prevProfit !== 0
+        ? Math.round(((totalProfit - prevProfit) / Math.abs(prevProfit)) * 100)
+        : null;
+
+    // Build buckets (days of month OR 12 months of year)
+    const buckets: BucketRow[] = [];
+    if (mode === 'monthly') {
+      const daysInMonth = new Date(selectedYear, selectedMonth, 0).getDate();
+      const dayMap: Record<string, BucketRow> = {};
+      for (let d = 1; d <= daysInMonth; d++) {
+        const key = `${selectedYear}-${String(selectedMonth).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        dayMap[key] = {
+          key,
+          label: `${d} ${MONTH_SHORT[selectedMonth - 1]} ${selectedYear}`,
+          shortLabel: String(d),
+          omzet: 0,
+          profitBrilink: 0,
+          profitPulsa: 0,
+          totalProfit: 0,
+          txCount: 0,
+        };
+      }
+      periodClosings.forEach((c) => {
+        const b = dayMap[c.closingDate];
+        if (b) {
+          b.omzet += c.totalOmzet;
+          b.profitBrilink += c.profitBrilink;
+          b.profitPulsa += c.profitPulsa;
+          b.totalProfit += c.totalProfit;
+          b.txCount += c.txCount;
+        }
+      });
+      buckets.push(...Object.values(dayMap));
+    } else {
+      for (let m = 1; m <= 12; m++) {
+        const key = `${selectedYear}-${String(m).padStart(2, '0')}`;
+        const row: BucketRow = {
+          key,
+          label: `${MONTH_NAMES[m - 1]} ${selectedYear}`,
+          shortLabel: MONTH_SHORT[m - 1],
+          omzet: 0,
+          profitBrilink: 0,
+          profitPulsa: 0,
+          totalProfit: 0,
+          txCount: 0,
+        };
+        periodClosings.forEach((c) => {
+          if (c.closingDate.startsWith(key)) {
+            row.omzet += c.totalOmzet;
+            row.profitBrilink += c.profitBrilink;
+            row.profitPulsa += c.profitPulsa;
+            row.totalProfit += c.totalProfit;
+            row.txCount += c.txCount;
+          }
+        });
+        buckets.push(row);
+      }
+    }
+
+    const activeBuckets = buckets.filter((b) => b.txCount > 0 || b.totalProfit !== 0);
+    const avgProfit = activeBuckets.length > 0 ? totalProfit / activeBuckets.length : 0;
+    const peakBucket = activeBuckets.reduce<BucketRow | null>(
+      (best, cur) => (!best || cur.totalProfit > best.totalProfit ? cur : best),
+      null
+    );
+
+    // Branch ranking
+    const branchMap = new Map<string, BranchRankRow>();
+    periodClosings.forEach((c) => {
+      c.branches.forEach((bc) => {
+        const key = bc.branchName;
+        const existing = branchMap.get(key) ?? {
+          branchName: bc.branchName,
+          omzet: 0,
+          profitBrilink: 0,
+          profitPulsa: 0,
+          totalProfit: 0,
+          txCount: 0,
+        };
+        existing.omzet += bc.omzet;
+        existing.profitBrilink += bc.profitBrilink;
+        existing.profitPulsa += bc.profitPulsa;
+        existing.totalProfit += bc.totalProfit;
+        existing.txCount += bc.txCount;
+        branchMap.set(key, existing);
+      });
+    });
+
+    const branchRanking = Array.from(branchMap.values()).sort(
+      (a, b) => b.totalProfit - a.totalProfit
+    );
+
+    const maxAbsProfit = Math.max(
+      1,
+      ...buckets.map((b) => Math.abs(b.totalProfit))
+    );
+
+    return {
+      totalOmzet,
+      profitBrilink,
+      profitPulsa,
+      totalProfit,
+      txCount,
+      prevProfit,
+      hasPrevData,
+      growthPct,
+      buckets,
+      activeBuckets,
+      avgProfit,
+      peakBucket,
+      branchRanking,
+      maxAbsProfit,
+      archivedCount: periodClosings.filter((c) => c.id !== 'live-today').length,
+    };
+  }, [allClosings, mode, selectedYear, selectedMonth]);
+
+  const periodTitle =
+    mode === 'monthly'
+      ? `${MONTH_NAMES[selectedMonth - 1]} ${selectedYear}`
+      : `Tahun ${selectedYear}`;
+
+  const positiveTotal = Math.max(0, analysis.profitBrilink) + Math.max(0, analysis.profitPulsa);
+  const brilinkSharePct =
+    positiveTotal > 0 ? Math.round((Math.max(0, analysis.profitBrilink) / positiveTotal) * 100) : 50;
+
+  const handleExportCSV = () => {
+    const headers = [
+      'Periode',
+      'Total Omzet',
+      'Profit BRILink',
+      'Profit Pulsa/PPOB',
+      'Laba/Rugi Bersih',
+      'Jumlah Transaksi',
+    ];
+    const rows = analysis.activeBuckets.map((b) =>
+      [
+        `"${b.label}"`,
+        b.omzet,
+        b.profitBrilink,
+        b.profitPulsa,
+        b.totalProfit,
+        b.txCount,
+      ].join(',')
+    );
+    const csv = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Laba-Rugi-BRILink-Treasury-${mode === 'monthly' ? `${selectedYear}-${String(selectedMonth).padStart(2, '0')}` : selectedYear}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Laporan Laba/Rugi CSV berhasil diunduh!', 'success');
+  };
+
+  return (
+    <div className="space-y-6 font-num">
+      {/* Controls Bar */}
+      <div className="treasury-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 no-print">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-xl bg-slate-100 p-1">
+            <button
+              type="button"
+              onClick={() => setMode('monthly')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                mode === 'monthly'
+                  ? 'bg-bri-blue text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Bulanan
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode('yearly')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                mode === 'yearly'
+                  ? 'bg-bri-blue text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Tahunan
+            </button>
+          </div>
+
+          {mode === 'monthly' && (
+            <select
+              value={selectedMonth}
+              onChange={(e) => setSelectedMonth(Number(e.target.value))}
+              className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
+            >
+              {MONTH_NAMES.map((name, idx) => (
+                <option key={name} value={idx + 1}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          )}
+
+          <select
+            value={selectedYear}
+            onChange={(e) => setSelectedYear(Number(e.target.value))}
+            className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
+          >
+            {availableYears.map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </select>
+
+          <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={includeLiveToday}
+              onChange={(e) => setIncludeLiveToday(e.target.checked)}
+              className="rounded accent-bri-blue"
+            />
+            <span>Sertakan transaksi hari ini</span>
+          </label>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={analysis.activeBuckets.length === 0}
+            onClick={handleExportCSV}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Export CSV</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-bri-blue hover:bg-bri-dark text-white text-xs font-bold cursor-pointer"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>Cetak</span>
+          </button>
+        </div>
+      </div>
+
+      {/* KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div
+          className={`p-4 rounded-2xl border ${
+            analysis.totalProfit >= 0
+              ? 'bg-emerald-50 border-emerald-200'
+              : 'bg-red-50 border-red-200'
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-bold uppercase text-slate-600">
+              Laba / Rugi ({periodTitle})
+            </p>
+            {analysis.totalProfit >= 0 ? (
+              <TrendingUp className="w-4 h-4 text-emerald-600" />
+            ) : (
+              <TrendingDown className="w-4 h-4 text-red-600" />
+            )}
+          </div>
+          <p
+            className={`text-xl font-extrabold mt-1 ${
+              analysis.totalProfit >= 0 ? 'text-emerald-700' : 'text-red-700'
+            }`}
+          >
+            {formatRp(analysis.totalProfit)}
+          </p>
+          <p className="text-[10px] text-slate-500 mt-1">
+            {analysis.growthPct !== null
+              ? `${analysis.growthPct >= 0 ? '+' : ''}${analysis.growthPct}% vs periode sebelumnya`
+              : `${analysis.archivedCount} arsip tutup buku tercatat`}
+          </p>
+        </div>
+
+        <div className="p-4 rounded-2xl bg-bri-light/70 border border-blue-200">
+          <p className="text-[11px] font-bold uppercase text-bri-blue">Total Omzet / Perputaran</p>
+          <p className="text-xl font-extrabold text-bri-blue mt-1">
+            {formatRp(analysis.totalOmzet)}
+          </p>
+          <p className="text-[10px] text-slate-500 mt-1">
+            {analysis.txCount.toLocaleString('id-ID')} transaksi terekam
+          </p>
+        </div>
+
+        <div className="p-4 rounded-2xl bg-white border border-slate-200 space-y-1.5">
+          <p className="text-[11px] font-bold uppercase text-slate-500">Komposisi Profit</p>
+          <div className="flex justify-between text-xs">
+            <span className="text-bri-blue font-bold">BRILink</span>
+            <span className="font-extrabold text-slate-800">
+              {formatRp(analysis.profitBrilink)}
+            </span>
+          </div>
+          <div className="flex justify-between text-xs">
+            <span className="text-bri-orange font-bold">Pulsa/PPOB</span>
+            <span className="font-extrabold text-slate-800">{formatRp(analysis.profitPulsa)}</span>
+          </div>
+          <div className="w-full h-2 rounded-full bg-orange-200 overflow-hidden">
+            <div
+              className="h-full bg-bri-blue transition-all duration-300"
+              style={{ width: `${brilinkSharePct}%` }}
+            />
+          </div>
+        </div>
+
+        <div className="p-4 rounded-2xl bg-white border border-slate-200">
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-bold uppercase text-slate-500">
+              Rata-rata / {mode === 'monthly' ? 'Hari Aktif' : 'Bulan Aktif'}
+            </p>
+            <CalendarDays className="w-4 h-4 text-slate-400" />
+          </div>
+          <p className="text-xl font-extrabold text-slate-900 mt-1">
+            {formatRp(analysis.avgProfit)}
+          </p>
+          <p className="text-[10px] text-slate-500 mt-1 truncate">
+            {analysis.peakBucket
+              ? `Puncak: ${analysis.peakBucket.label} (${formatRp(analysis.peakBucket.totalProfit)})`
+              : 'Belum ada data tutup buku'}
+          </p>
+        </div>
+      </div>
+
+      {/* Bar Chart */}
+      <div className="treasury-card rounded-2xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-bold text-sm text-slate-800">
+              Grafik Laba / Rugi — {periodTitle}
+            </h3>
+            <p className="text-xs text-slate-500">
+              {mode === 'monthly'
+                ? 'Pergerakan laba bersih per tanggal dalam bulan terpilih'
+                : 'Perbandingan laba bersih bulan Januari hingga Desember'}
+            </p>
+          </div>
+          <div className="flex items-center gap-3 text-[11px] font-semibold text-slate-500">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-xs bg-bri-blue" /> Laba
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-xs bg-red-500" /> Rugi
+            </span>
+          </div>
+        </div>
+
+        {analysis.activeBuckets.length === 0 ? (
+          <div className="py-10 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-200 space-y-1">
+            <p className="text-xs font-bold text-slate-600">
+              Belum ada data Laba/Rugi pada periode {periodTitle}.
+            </p>
+            <p className="text-[11px] text-slate-400">
+              Jalankan <strong>Tutup Buku Harian</strong> di akhir hari untuk mengarsipkan histori
+              otomatis, atau aktifkan opsi &ldquo;Sertakan transaksi hari ini&rdquo;.
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto pb-2">
+            <div
+              className={`flex items-end gap-1.5 h-48 pt-6 ${
+                mode === 'monthly' ? 'min-w-[640px]' : 'min-w-[480px]'
+              }`}
+            >
+              {analysis.buckets.map((b) => {
+                const heightPct =
+                  b.totalProfit === 0
+                    ? 2
+                    : Math.max(8, Math.round((Math.abs(b.totalProfit) / analysis.maxAbsProfit) * 100));
+                const isLoss = b.totalProfit < 0;
+                const isEmpty = b.txCount === 0 && b.totalProfit === 0;
+
+                return (
+                  <div
+                    key={b.key}
+                    className="flex-1 flex flex-col items-center justify-end h-full group relative"
+                  >
+                    {!isEmpty && (
+                      <div className="opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity absolute -top-1 left-1/2 -translate-x-1/2 z-10 whitespace-nowrap px-2 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-bold shadow-lg">
+                        {b.label}: {formatRp(b.totalProfit)} ({b.txCount} trx)
+                      </div>
+                    )}
+                    <div className="w-full flex-1 flex items-end justify-center">
+                      <div
+                        style={{ height: `${heightPct}%` }}
+                        className={`w-full max-w-[34px] rounded-t-lg transition-all ${
+                          isEmpty
+                            ? 'bg-slate-100'
+                            : isLoss
+                              ? 'bg-red-500 group-hover:bg-red-600'
+                              : 'bg-bri-blue group-hover:bg-bri-orange'
+                        }`}
+                      />
+                    </div>
+                    <span className="mt-1.5 text-[10px] font-semibold text-slate-500">
+                      {b.shortLabel}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Bottom Grid: Branch Ranking + Period Breakdown Table */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Peringkat Cabang */}
+        <div className="treasury-card rounded-2xl overflow-hidden">
+          <div className="p-4 border-b border-slate-100">
+            <h3 className="font-bold text-sm text-slate-800">
+              Peringkat Laba / Rugi Per Cabang ({periodTitle})
+            </h3>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 text-slate-500 uppercase text-[10px] font-bold">
+                <tr>
+                  <th className="px-3 py-3">Cabang</th>
+                  <th className="px-3 py-3 text-right">Omzet</th>
+                  <th className="px-3 py-3 text-right">Profit</th>
+                  <th className="px-3 py-3 text-right">Porsi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {analysis.branchRanking.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="px-4 py-8 text-center text-slate-400">
+                      Belum ada data cabang untuk periode ini.
+                    </td>
+                  </tr>
+                ) : (
+                  analysis.branchRanking.map((br, idx) => {
+                    const share =
+                      analysis.totalProfit > 0
+                        ? Math.round((br.totalProfit / analysis.totalProfit) * 100)
+                        : 0;
+                    return (
+                      <tr key={br.branchName} className="hover:bg-slate-50">
+                        <td className="px-3 py-2.5">
+                          <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-bri-light text-bri-blue text-[10px] font-extrabold mr-2">
+                            {idx + 1}
+                          </span>
+                          <span className="font-bold text-slate-800">{br.branchName}</span>
+                          <p className="text-[10px] text-slate-400 ml-7">{br.txCount} trx</p>
+                        </td>
+                        <td className="px-3 py-2.5 text-right text-slate-600">
+                          {formatRp(br.omzet)}
+                        </td>
+                        <td
+                          className={`px-3 py-2.5 text-right font-extrabold ${
+                            br.totalProfit >= 0 ? 'text-emerald-600' : 'text-red-600'
+                          }`}
+                        >
+                          {formatRp(br.totalProfit)}
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-bold text-bri-blue">
+                          {share}%
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Tabel Rincian Periode */}
+        <div className="treasury-card rounded-2xl overflow-hidden">
+          <div className="p-4 border-b border-slate-100">
+            <h3 className="font-bold text-sm text-slate-800">
+              Rincian {mode === 'monthly' ? 'Harian' : 'Bulanan'} ({periodTitle})
+            </h3>
+          </div>
+          <div className="overflow-x-auto max-h-80">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 text-slate-500 uppercase text-[10px] font-bold sticky top-0">
+                <tr>
+                  <th className="px-3 py-3">{mode === 'monthly' ? 'Tanggal' : 'Bulan'}</th>
+                  <th className="px-3 py-3 text-right">BRILink</th>
+                  <th className="px-3 py-3 text-right">Pulsa</th>
+                  <th className="px-3 py-3 text-right">Total Laba</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {analysis.activeBuckets.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="px-4 py-8 text-center text-slate-400">
+                      Belum ada rincian transaksi pada periode ini.
+                    </td>
+                  </tr>
+                ) : (
+                  [...analysis.activeBuckets].reverse().map((b) => (
+                    <tr key={b.key} className="hover:bg-slate-50">
+                      <td className="px-3 py-2.5 font-semibold text-slate-800">
+                        {b.label}
+                        <span className="block text-[10px] text-slate-400">{b.txCount} trx</span>
+                      </td>
+                      <td className="px-3 py-2.5 text-right text-bri-blue font-semibold">
+                        {formatRp(b.profitBrilink)}
+                      </td>
+                      <td className="px-3 py-2.5 text-right text-bri-orange font-semibold">
+                        {formatRp(b.profitPulsa)}
+                      </td>
+                      <td
+                        className={`px-3 py-2.5 text-right font-extrabold ${
+                          b.totalProfit >= 0 ? 'text-emerald-600' : 'text-red-600'
+                        }`}
+                      >
+                        {formatRp(b.totalProfit)}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
