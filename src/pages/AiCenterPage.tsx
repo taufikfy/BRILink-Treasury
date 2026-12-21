@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AiChatDrawer } from '../components/ai/AiChatDrawer';
 import { AuditPanel } from '../components/ai/AuditPanel';
@@ -10,7 +11,11 @@ export type AiSubTab = 'audit' | 'likuiditas' | 'chat';
 export function AiCenterPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { showToast } = useAuth();
+  const { showToast, ensureClosingsLoaded } = useAuth();
+
+  useEffect(() => {
+    void ensureClosingsLoaded();
+  }, [ensureClosingsLoaded]);
 
   const rawTab = searchParams.get('tab');
   const subTab: AiSubTab =

@@ -57,7 +57,7 @@ interface BranchRankRow {
 }
 
 export function ProfitLossAnalytics() {
-  const { state, accounting, showToast } = useAuth();
+  const { state, accounting, showToast, closingsLoading } = useAuth();
 
   const currentYear = Number(state.tanggalOperasional.slice(0, 4)) || new Date().getFullYear();
   const currentMonth = Number(state.tanggalOperasional.slice(5, 7)) || new Date().getMonth() + 1;
@@ -337,6 +337,12 @@ export function ProfitLossAnalytics() {
 
   return (
     <div className="space-y-6 font-num">
+      {closingsLoading && (
+        <div className="treasury-card rounded-2xl px-4 py-2.5 flex items-center gap-2.5 text-xs font-semibold text-bri-blue bg-bri-light/60 border-blue-200 no-print">
+          <span className="w-2 h-2 rounded-full bg-bri-blue animate-pulse" />
+          <span>Menyinkronkan arsip tutup buku multi-cabang...</span>
+        </div>
+      )}
       {/* Controls Bar */}
       <div className="treasury-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 no-print">
         <div className="flex flex-wrap items-center gap-2">

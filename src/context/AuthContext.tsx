@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -16,8 +17,10 @@ import {
   deleteAdminUserEdge,
   deleteBranchDb,
   deleteTransactionRpc,
-  fetchLiveAppState,
+  fetchClosingArchives,
+  fetchOperationalState,
   fetchUserProfile,
+  fetchUsersList,
   recordBrilinkTxRpc,
   recordCashMutationRpc,
   recordPulsaTxRpc,
@@ -254,6 +257,7 @@ interface AuthContextValue {
   authLoading: boolean;
   isPasswordRecovery: boolean;
   syncing: boolean;
+  closingsLoading: boolean;
   realtimeStatus: RealtimeStatus;
   accounting: AccountingResult;
   anomalies: AnomalyFlag[];
@@ -264,6 +268,7 @@ interface AuthContextValue {
   openConfirm: (title: string, message: string, onConfirm: () => void) => void;
   closeConfirm: () => void;
   refreshLiveData: () => Promise<void>;
+  ensureClosingsLoaded: (force?: boolean) => Promise<void>;
   login: (identifier: string, password: string) => Promise<boolean>;
   logout: () => Promise<void>;
   requestPasswordReset: (email: string) => Promise<boolean>;
@@ -322,9 +327,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [authLoading, setAuthLoading] = useState<boolean>(isSupabaseConfigured);
   const [isPasswordRecovery, setIsPasswordRecovery] = useState<boolean>(false);
   const [syncing, setSyncing] = useState<boolean>(false);
+  const [closingsLoading, setClosingsLoading] = useState<boolean>(false);
   const [realtimeStatus, setRealtimeStatus] = useState<RealtimeStatus>(
     isSupabaseConfigured ? 'connecting' : 'demo'
   );
+  const opSyncInFlightRef = useRef(false);
+  const opSyncQueuedRef = useRef(false);
+  const closingsLoadedRef = useRef(false);
+  const closingsInFlightRef = useRef(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState>({
     open: false,
@@ -363,29 +373,98 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setConfirmDialog({ open: false, title: '', message: '', onConfirm: null });
   }, []);
 
-  const loadLiveStateForRole = useCallback(
-    async (ownerFlag: boolean) => {
-      if (!isSupabaseConfigured) return;
-      setSyncing(true);
+  const loadOperationalState = useCallback(async () => {
+    if (!isSupabaseConfigured) return;
+    if (opSyncInFlightRef.current) {
+      opSyncQueuedRef.current = true;
+      return;
+    }
+
+    opSyncInFlightRef.current = true;
+    setSyncing(true);
+    try {
+      do {
+        opSyncQueuedRef.current = false;
+        const op = await fetchOperationalState();
+        setState((prev) => ({
+          ...prev,
+          tanggalOperasional: op.tanggalOperasional,
+          saldoAwalPusat: op.saldoAwalPusat,
+          verifiedTxIds: op.verifiedTxIds,
+          branches: op.branches,
+          transactions: op.transactions,
+          mutations: op.mutations,
+        }));
+      } while (opSyncQueuedRef.current);
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Gagal menyinkronkan data dari Supabase.',
+        'error'
+      );
+    } finally {
+      opSyncInFlightRef.current = false;
+      setSyncing(false);
+    }
+  }, [showToast]);
+
+  const loadUsersList = useCallback(async () => {
+    if (!isSupabaseConfigured) return;
+    try {
+      const users = await fetchUsersList();
+      setState((prev) => ({ ...prev, users }));
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Gagal memuat daftar user dari Supabase.',
+        'error'
+      );
+    }
+  }, [showToast]);
+
+  const ensureClosingsLoaded = useCallback(
+    async (force = false) => {
+      if (!isSupabaseConfigured || !isOwner) return;
+      if (!force && (closingsLoadedRef.current || closingsInFlightRef.current)) return;
+      if (closingsInFlightRef.current) return;
+
+      closingsInFlightRef.current = true;
+      setClosingsLoading(true);
       try {
-        const fresh = await fetchLiveAppState(ownerFlag);
-        setState(fresh);
+        const closings = await fetchClosingArchives();
+        closingsLoadedRef.current = true;
+        setState((prev) => ({ ...prev, closings }));
       } catch (err) {
         showToast(
-          err instanceof Error ? err.message : 'Gagal menyinkronkan data dari Supabase.',
+          err instanceof Error ? err.message : 'Gagal memuat arsip tutup buku dari Supabase.',
           'error'
         );
       } finally {
-        setSyncing(false);
+        closingsInFlightRef.current = false;
+        setClosingsLoading(false);
       }
     },
-    [showToast]
+    [isOwner, showToast]
+  );
+
+  const loadInitialStateForRole = useCallback(
+    async (ownerFlag: boolean) => {
+      if (!isSupabaseConfigured) return;
+      await Promise.all([
+        loadOperationalState(),
+        ownerFlag ? loadUsersList() : Promise.resolve(),
+      ]);
+    },
+    [loadOperationalState, loadUsersList]
   );
 
   const refreshLiveData = useCallback(async () => {
     if (!currentUser || !isSupabaseConfigured) return;
-    await loadLiveStateForRole(currentUser.role === 'owner');
-  }, [currentUser, loadLiveStateForRole]);
+    const ownerFlag = currentUser.role === 'owner';
+    await Promise.all([
+      loadOperationalState(),
+      ownerFlag ? loadUsersList() : Promise.resolve(),
+      ownerFlag && closingsLoadedRef.current ? ensureClosingsLoaded(true) : Promise.resolve(),
+    ]);
+  }, [currentUser, loadOperationalState, loadUsersList, ensureClosingsLoaded]);
 
   // Bootstrap Supabase Auth session (verified via getUser) & listen for auth changes
   useEffect(() => {
@@ -397,7 +476,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const profile = await fetchUserProfile(userId, email);
         if (!active) return;
         setCurrentUser(profile);
-        await loadLiveStateForRole(profile.role === 'owner');
+        await loadInitialStateForRole(profile.role === 'owner');
       } catch (err) {
         if (!active) return;
         showToast(err instanceof Error ? err.message : 'Gagal memuat profil user.', 'error');
@@ -429,6 +508,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       if (event === 'SIGNED_OUT' || !session?.user) {
+        closingsLoadedRef.current = false;
+        setClosingsLoading(false);
         setCurrentUser(null);
         setIsPasswordRecovery(false);
         setState(createEmptyLiveState());
@@ -452,19 +533,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       active = false;
       subscription.unsubscribe();
     };
-  }, [loadLiveStateForRole, showToast]);
+  }, [loadInitialStateForRole, showToast]);
 
-  // Subscribe to Supabase Realtime when logged in
+  const currentUserId = currentUser?.id ?? null;
+  const currentUserRole = currentUser?.role ?? null;
+  const currentUserBranchId = currentUser?.branchId ?? null;
+
+  // Subscribe to Supabase Realtime when logged in (scoped by role & branchId)
   useEffect(() => {
-    if (!isSupabaseConfigured || !currentUser) return;
-    const unsubscribe = subscribeToRealtimeChanges(
-      () => {
-        void loadLiveStateForRole(currentUser.role === 'owner');
+    if (!isSupabaseConfigured || !currentUserId || !currentUserRole) return;
+    const ownerFlag = currentUserRole === 'owner';
+    const unsubscribe = subscribeToRealtimeChanges({
+      isOwner: ownerFlag,
+      branchId: currentUserBranchId,
+      onOperationalChange: () => {
+        void loadOperationalState();
       },
-      (status) => setRealtimeStatus(status)
-    );
+      onClosingsChange: ownerFlag
+        ? () => {
+            if (closingsLoadedRef.current) {
+              void ensureClosingsLoaded(true);
+            }
+          }
+        : undefined,
+      onStatusChange: (status) => setRealtimeStatus(status),
+    });
     return unsubscribe;
-  }, [currentUser, loadLiveStateForRole]);
+  }, [
+    currentUserId,
+    currentUserRole,
+    currentUserBranchId,
+    loadOperationalState,
+    ensureClosingsLoaded,
+  ]);
 
   const login = useCallback(
     async (identifier: string, password: string): Promise<boolean> => {
@@ -480,7 +581,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           const profile = await fetchUserProfile(data.user.id, data.user.email);
           setCurrentUser(profile);
-          await loadLiveStateForRole(profile.role === 'owner');
+          await loadInitialStateForRole(profile.role === 'owner');
           showToast(`Selamat datang, ${profile.name}!`, 'success');
           return true;
         } catch (err) {
@@ -507,12 +608,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       showToast(`Selamat datang, ${found.name}!`, 'success');
       return true;
     },
-    [state.users, loadLiveStateForRole, showToast]
+    [state.users, loadInitialStateForRole, showToast]
   );
 
   const logout = useCallback(async () => {
     if (isSupabaseConfigured && supabase) {
       await supabase.auth.signOut();
+      closingsLoadedRef.current = false;
+      setClosingsLoading(false);
       setCurrentUser(null);
       setIsPasswordRecovery(false);
       setState(createEmptyLiveState());
@@ -593,7 +696,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             feeBrilink: payload.feeBrilink,
             keterangan: payload.keterangan,
           });
-          await loadLiveStateForRole(isOwner);
+          await loadOperationalState();
           showToast('Transaksi BRILink tersimpan & tersinkron ke pusat!', 'success');
         } catch (err) {
           showToast(err instanceof Error ? err.message : 'Gagal menyimpan transaksi.', 'error');
@@ -623,7 +726,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }));
       showToast('Transaksi BRILink berhasil disimpan!', 'success');
     },
-    [currentUser, isOwner, loadLiveStateForRole, showToast]
+    [currentUser, isOwner, loadOperationalState, showToast]
   );
 
   const addPulsaTx = useCallback(
@@ -651,7 +754,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             jual: payload.jual,
             keterangan: payload.keterangan,
           });
-          await loadLiveStateForRole(isOwner);
+          await loadOperationalState();
           showToast('Transaksi Pulsa/PPOB tersimpan & tersinkron ke pusat!', 'success');
         } catch (err) {
           showToast(err instanceof Error ? err.message : 'Gagal menyimpan transaksi.', 'error');
@@ -680,7 +783,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }));
       showToast('Transaksi Pulsa/PPOB berhasil disimpan!', 'success');
     },
-    [currentUser, isOwner, loadLiveStateForRole, showToast]
+    [currentUser, isOwner, loadOperationalState, showToast]
   );
 
   const addMutation = useCallback(
@@ -712,7 +815,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             nominal: payload.nominal,
             keterangan: payload.keterangan,
           });
-          await loadLiveStateForRole(isOwner);
+          await loadOperationalState();
           showToast('Mutasi kas tersimpan & tersinkron ke pusat!', 'success');
         } catch (err) {
           showToast(err instanceof Error ? err.message : 'Gagal mencatat mutasi kas.', 'error');
@@ -738,7 +841,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }));
       showToast('Mutasi kas berhasil dicatat!', 'success');
     },
-    [currentUser, isOwner, loadLiveStateForRole, showToast]
+    [currentUser, isOwner, loadOperationalState, showToast]
   );
 
   const deleteTransaction = useCallback(
@@ -747,7 +850,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (isSupabaseConfigured) {
         try {
           await deleteTransactionRpc(txId);
-          await loadLiveStateForRole(true);
+          await loadOperationalState();
           showToast('Transaksi dihapus & saldo otomatis dikembalikan.', 'info');
         } catch (err) {
           showToast(err instanceof Error ? err.message : 'Gagal menghapus transaksi.', 'error');
@@ -761,7 +864,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }));
       showToast('Transaksi dihapus.', 'info');
     },
-    [isOwner, loadLiveStateForRole, showToast]
+    [isOwner, loadOperationalState, showToast]
   );
 
   const verifyAnomaly = useCallback(
@@ -769,7 +872,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (isSupabaseConfigured) {
         try {
           await verifyTransactionDb(txId);
-          await loadLiveStateForRole(isOwner);
+          await loadOperationalState();
           showToast('Transaksi ditandai Aman (Verified).', 'success');
         } catch (err) {
           showToast(err instanceof Error ? err.message : 'Gagal memverifikasi transaksi.', 'error');
@@ -785,7 +888,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }));
       showToast('Transaksi ditandai Aman (Verified).', 'success');
     },
-    [isOwner, loadLiveStateForRole, showToast]
+    [loadOperationalState, showToast]
   );
 
   const updateOpeningBalances = useCallback(
@@ -793,7 +896,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (isSupabaseConfigured) {
         try {
           await updateOpeningBalancesRpc(saldoAwalPusat, branchCashMap);
-          await loadLiveStateForRole(true);
+          await loadOperationalState();
           showToast('Saldo awal berhasil diperbarui di Supabase!', 'success');
         } catch (err) {
           showToast(err instanceof Error ? err.message : 'Gagal memperbarui saldo awal.', 'error');
@@ -811,14 +914,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }));
       showToast('Saldo awal berhasil diperbarui!', 'success');
     },
-    [loadLiveStateForRole, showToast]
+    [loadOperationalState, showToast]
   );
 
   const runClosing = useCallback(async () => {
     if (isSupabaseConfigured) {
       try {
         await closeOperationalDayRpc();
-        await loadLiveStateForRole(true);
+        await Promise.all([loadOperationalState(), ensureClosingsLoaded(true)]);
         showToast('Tutup buku selesai! Saldo awal hari baru tersimpan di Supabase.', 'success');
       } catch (err) {
         showToast(err instanceof Error ? err.message : 'Gagal menjalankan tutup buku.', 'error');
@@ -905,7 +1008,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       };
     });
     showToast('Tutup buku selesai! Laporan harian diarsipkan & saldo awal ditetapkan.', 'success');
-  }, [accounting, loadLiveStateForRole, showToast]);
+  }, [accounting, loadOperationalState, ensureClosingsLoaded, showToast]);
 
   const resetDemoData = useCallback(() => {
     if (isSupabaseConfigured) return;
@@ -922,7 +1025,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (isSupabaseConfigured) {
         try {
           await createBranchDb(trimmed, cashAwal);
-          await loadLiveStateForRole(true);
+          await loadOperationalState();
           showToast(`Cabang "${trimmed}" berhasil ditambahkan!`, 'success');
         } catch (err) {
           showToast(err instanceof Error ? err.message : 'Gagal menambah cabang.', 'error');
@@ -939,7 +1042,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }));
       showToast(`Cabang "${trimmed}" berhasil ditambahkan!`, 'success');
     },
-    [loadLiveStateForRole, showToast]
+    [loadOperationalState, showToast]
   );
 
   const deleteBranch = useCallback(
@@ -947,7 +1050,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (isSupabaseConfigured) {
         try {
           await deleteBranchDb(branchId);
-          await loadLiveStateForRole(true);
+          await loadOperationalState();
           showToast('Cabang dihapus.', 'info');
         } catch (err) {
           showToast(err instanceof Error ? err.message : 'Gagal menghapus cabang.', 'error');
@@ -964,7 +1067,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
       showToast('Cabang dihapus.', 'info');
     },
-    [loadLiveStateForRole, showToast]
+    [loadOperationalState, showToast]
   );
 
   const addUser = useCallback(
@@ -982,7 +1085,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             password: payload.password,
             branchId: payload.branchId,
           });
-          await loadLiveStateForRole(true);
+          await loadUsersList();
           showToast(`Akun Admin "${payload.username}" berhasil dibuat di Supabase Auth!`, 'success');
           return true;
         } catch (err) {
@@ -1017,7 +1120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       showToast(`Admin "${cleanUsername}" berhasil ditambahkan!`, 'success');
       return true;
     },
-    [state.users, loadLiveStateForRole, showToast]
+    [state.users, loadUsersList, showToast]
   );
 
   const deleteUser = useCallback(
@@ -1026,7 +1129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!userId) return;
         try {
           await deleteAdminUserEdge(userId);
-          await loadLiveStateForRole(true);
+          await loadUsersList();
           showToast('User admin dihapus dari Supabase Auth.', 'info');
         } catch (err) {
           showToast(err instanceof Error ? err.message : 'Gagal menghapus user admin.', 'error');
@@ -1040,7 +1143,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }));
       showToast('User admin dihapus.', 'info');
     },
-    [loadLiveStateForRole, showToast]
+    [loadUsersList, showToast]
   );
 
   return (
@@ -1052,6 +1155,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         authLoading,
         isPasswordRecovery,
         syncing,
+        closingsLoading,
         realtimeStatus,
         accounting,
         anomalies,
@@ -1062,6 +1166,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         openConfirm,
         closeConfirm,
         refreshLiveData,
+        ensureClosingsLoaded,
         login,
         logout,
         requestPasswordReset,

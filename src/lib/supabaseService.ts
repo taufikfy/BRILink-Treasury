@@ -134,71 +134,83 @@ export async function fetchUserProfile(userId: string, fallbackEmail?: string): 
   };
 }
 
-export async function fetchLiveAppState(isOwner: boolean): Promise<AppState> {
+const PAGE_SIZE = 1000;
+const MAX_DAILY_ROWS = 10000;
+const MAX_CLOSING_DAYS = 1825; // ~5 tahun arsip tutup buku harian
+const MAX_BRANCH_CLOSING_ROWS = 20000; // ~10 cabang x 5+ tahun
+
+async function fetchAllPages<T>(
+  fetchPage: (
+    from: number,
+    to: number
+  ) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
+  maxRows = MAX_DAILY_ROWS
+): Promise<T[]> {
+  const results: T[] = [];
+  for (let from = 0; from < maxRows; from += PAGE_SIZE) {
+    const to = Math.min(from + PAGE_SIZE - 1, maxRows - 1);
+    const { data, error } = await fetchPage(from, to);
+    if (error) throw new Error(error.message);
+    const batch = data ?? [];
+    results.push(...batch);
+    if (batch.length < PAGE_SIZE) break;
+  }
+  return results;
+}
+
+export interface OperationalAppState {
+  tanggalOperasional: string;
+  saldoAwalPusat: number;
+  verifiedTxIds: string[];
+  branches: Branch[];
+  transactions: Transaction[];
+  mutations: CashMutation[];
+}
+
+export async function fetchOperationalState(): Promise<OperationalAppState> {
   const client = requireClient();
 
-  const [centralRes, branchesRes, txRes, mutRes, profilesRes, closingsRes, branchClosingsRes] =
-    await Promise.all([
-      client
-        .from('central_account')
-        .select('id, saldo_awal, saldo_current, operational_date')
-        .eq('id', 1)
-        .maybeSingle<DbCentralRow>(),
-      client
-        .from('branches')
-        .select('id, name, cash_awal, cash_current')
-        .order('created_at', { ascending: true })
-        .returns<DbBranchRow[]>(),
-      client
-        .from('transactions')
-        .select(
-          'id, operational_date, branch_id, user_id, user_name, kategori, jenis, nomor, nominal, fee_agen, fee_brilink, modal, jual, keterangan, is_verified, created_at'
-        )
-        .order('created_at', { ascending: false })
-        .returns<DbTransactionRow[]>(),
-      client
-        .from('cash_mutations')
-        .select(
-          'id, operational_date, branch_id, user_id, user_name, jenis, nominal, keterangan, created_at'
-        )
-        .order('created_at', { ascending: false })
-        .returns<DbMutationRow[]>(),
-      isOwner
-        ? client
-            .from('profiles')
-            .select('id, email, full_name, role, branch_id')
-            .order('created_at', { ascending: true })
-            .returns<DbProfileRow[]>()
-        : Promise.resolve({ data: [] as DbProfileRow[], error: null }),
-      isOwner
-        ? client
-            .from('daily_closings')
-            .select(
-              'id, closing_date, saldo_akhir_pusat, total_cash_cabang, total_saldo_akhir, total_omzet, profit_brilink, profit_pulsa, total_profit, tx_count'
-            )
-            .order('closing_date', { ascending: false })
-            .limit(730)
-            .returns<DbDailyClosingRow[]>()
-        : Promise.resolve({ data: [] as DbDailyClosingRow[], error: null }),
-      isOwner
-        ? client
-            .from('daily_branch_closings')
-            .select(
-              'id, closing_id, closing_date, branch_id, branch_name, cash_akhir, omzet, profit_brilink, profit_pulsa, total_profit, tx_count'
-            )
-            .order('closing_date', { ascending: false })
-            .limit(3000)
-            .returns<DbDailyBranchClosingRow[]>()
-        : Promise.resolve({ data: [] as DbDailyBranchClosingRow[], error: null }),
-    ]);
+  const [centralRes, branchesRes, txRows, mutRows] = await Promise.all([
+    client
+      .from('central_account')
+      .select('id, saldo_awal, saldo_current, operational_date')
+      .eq('id', 1)
+      .maybeSingle<DbCentralRow>(),
+    client
+      .from('branches')
+      .select('id, name, cash_awal, cash_current')
+      .order('created_at', { ascending: true })
+      .returns<DbBranchRow[]>(),
+    fetchAllPages<DbTransactionRow>(
+      (from, to) =>
+        client
+          .from('transactions')
+          .select(
+            'id, operational_date, branch_id, user_id, user_name, kategori, jenis, nomor, nominal, fee_agen, fee_brilink, modal, jual, keterangan, is_verified, created_at'
+          )
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .range(from, to)
+          .returns<DbTransactionRow[]>(),
+      MAX_DAILY_ROWS
+    ),
+    fetchAllPages<DbMutationRow>(
+      (from, to) =>
+        client
+          .from('cash_mutations')
+          .select(
+            'id, operational_date, branch_id, user_id, user_name, jenis, nominal, keterangan, created_at'
+          )
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .range(from, to)
+          .returns<DbMutationRow[]>(),
+      MAX_DAILY_ROWS
+    ),
+  ]);
 
   if (centralRes.error) throw new Error(centralRes.error.message);
   if (branchesRes.error) throw new Error(branchesRes.error.message);
-  if (txRes.error) throw new Error(txRes.error.message);
-  if (mutRes.error) throw new Error(mutRes.error.message);
-  if (profilesRes.error) throw new Error(profilesRes.error.message);
-  if (closingsRes.error) throw new Error(closingsRes.error.message);
-  if (branchClosingsRes.error) throw new Error(branchClosingsRes.error.message);
 
   const branches: Branch[] = (branchesRes.data ?? []).map((b) => ({
     id: b.id,
@@ -207,7 +219,7 @@ export async function fetchLiveAppState(isOwner: boolean): Promise<AppState> {
   }));
 
   const verifiedTxIds: string[] = [];
-  const transactions: Transaction[] = (txRes.data ?? []).map((tx) => {
+  const transactions: Transaction[] = txRows.map((tx) => {
     if (tx.is_verified) verifiedTxIds.push(tx.id);
     return {
       id: tx.id,
@@ -227,7 +239,7 @@ export async function fetchLiveAppState(isOwner: boolean): Promise<AppState> {
     };
   });
 
-  const mutations: CashMutation[] = (mutRes.data ?? []).map((m) => ({
+  const mutations: CashMutation[] = mutRows.map((m) => ({
     id: m.id,
     tanggal: m.operational_date,
     waktu: formatTimeHHMMFromISO(m.created_at),
@@ -238,7 +250,31 @@ export async function fetchLiveAppState(isOwner: boolean): Promise<AppState> {
     user: m.user_name || '',
   }));
 
-  const users: AppUser[] = (profilesRes.data ?? []).map((p) => ({
+  return {
+    tanggalOperasional: centralRes.data?.operational_date ?? getTodayISO(),
+    saldoAwalPusat: Number(centralRes.data?.saldo_awal) || 0,
+    verifiedTxIds,
+    branches,
+    transactions,
+    mutations,
+  };
+}
+
+export async function fetchUsersList(): Promise<AppUser[]> {
+  const client = requireClient();
+  const profileRows = await fetchAllPages<DbProfileRow>(
+    (from, to) =>
+      client
+        .from('profiles')
+        .select('id, email, full_name, role, branch_id')
+        .order('created_at', { ascending: true })
+        .order('id', { ascending: true })
+        .range(from, to)
+        .returns<DbProfileRow[]>(),
+    2000
+  );
+
+  return profileRows.map((p) => ({
     id: p.id,
     username: p.email || p.id.slice(0, 8),
     password: '',
@@ -246,9 +282,42 @@ export async function fetchLiveAppState(isOwner: boolean): Promise<AppState> {
     role: p.role,
     branchId: p.branch_id,
   }));
+}
+
+export async function fetchClosingArchives(): Promise<DailyClosing[]> {
+  const client = requireClient();
+
+  const [closingsRows, branchClosingsRows] = await Promise.all([
+    fetchAllPages<DbDailyClosingRow>(
+      (from, to) =>
+        client
+          .from('daily_closings')
+          .select(
+            'id, closing_date, saldo_akhir_pusat, total_cash_cabang, total_saldo_akhir, total_omzet, profit_brilink, profit_pulsa, total_profit, tx_count'
+          )
+          .order('closing_date', { ascending: false })
+          .order('id', { ascending: false })
+          .range(from, to)
+          .returns<DbDailyClosingRow[]>(),
+      MAX_CLOSING_DAYS
+    ),
+    fetchAllPages<DbDailyBranchClosingRow>(
+      (from, to) =>
+        client
+          .from('daily_branch_closings')
+          .select(
+            'id, closing_id, closing_date, branch_id, branch_name, cash_akhir, omzet, profit_brilink, profit_pulsa, total_profit, tx_count'
+          )
+          .order('closing_date', { ascending: false })
+          .order('id', { ascending: false })
+          .range(from, to)
+          .returns<DbDailyBranchClosingRow[]>(),
+      MAX_BRANCH_CLOSING_ROWS
+    ),
+  ]);
 
   const branchClosingsByClosingId = new Map<string, DailyBranchClosing[]>();
-  (branchClosingsRes.data ?? []).forEach((bc) => {
+  branchClosingsRows.forEach((bc) => {
     const item: DailyBranchClosing = {
       id: bc.id,
       closingId: bc.closing_id,
@@ -267,7 +336,7 @@ export async function fetchLiveAppState(isOwner: boolean): Promise<AppState> {
     else branchClosingsByClosingId.set(bc.closing_id, [item]);
   });
 
-  const closings: DailyClosing[] = (closingsRes.data ?? []).map((c) => ({
+  return closingsRows.map((c) => ({
     id: c.id,
     closingDate: c.closing_date,
     saldoAkhirPusat: Number(c.saldo_akhir_pusat) || 0,
@@ -280,72 +349,143 @@ export async function fetchLiveAppState(isOwner: boolean): Promise<AppState> {
     txCount: Number(c.tx_count) || 0,
     branches: branchClosingsByClosingId.get(c.id) ?? [],
   }));
+}
+
+export async function fetchLiveAppState(
+  isOwner: boolean,
+  options?: { includeUsers?: boolean; includeClosings?: boolean }
+): Promise<AppState> {
+  const includeUsers = isOwner && (options?.includeUsers ?? true);
+  const includeClosings = isOwner && (options?.includeClosings ?? false);
+
+  const [operational, users, closings] = await Promise.all([
+    fetchOperationalState(),
+    includeUsers ? fetchUsersList() : Promise.resolve<AppUser[]>([]),
+    includeClosings ? fetchClosingArchives() : Promise.resolve<DailyClosing[]>([]),
+  ]);
 
   return {
-    tanggalOperasional: centralRes.data?.operational_date ?? getTodayISO(),
-    saldoAwalPusat: Number(centralRes.data?.saldo_awal) || 0,
-    verifiedTxIds,
-    branches,
+    ...operational,
     users,
-    transactions,
-    mutations,
     closings,
   };
 }
 
-export function subscribeToRealtimeChanges(
-  onDataChange: () => void,
-  onStatusChange: (status: RealtimeStatus) => void
-): () => void {
-  const client = requireClient();
-  let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+export interface RealtimeSubscriptionOptions {
+  isOwner: boolean;
+  branchId: string | null;
+  onOperationalChange: () => void;
+  onClosingsChange?: () => void;
+  onStatusChange: (status: RealtimeStatus) => void;
+}
 
-  const scheduleRefresh = () => {
-    if (debounceTimer) clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => {
-      onDataChange();
-    }, 200);
+export function subscribeToRealtimeChanges({
+  isOwner,
+  branchId,
+  onOperationalChange,
+  onClosingsChange,
+  onStatusChange,
+}: RealtimeSubscriptionOptions): () => void {
+  const client = requireClient();
+  let operationalTimer: ReturnType<typeof setTimeout> | null = null;
+  let closingsTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const scheduleOperationalRefresh = () => {
+    if (operationalTimer) clearTimeout(operationalTimer);
+    operationalTimer = setTimeout(() => {
+      onOperationalChange();
+    }, 350);
+  };
+
+  const scheduleClosingsRefresh = () => {
+    if (!onClosingsChange) return;
+    if (closingsTimer) clearTimeout(closingsTimer);
+    closingsTimer = setTimeout(() => {
+      onClosingsChange();
+    }, 500);
   };
 
   onStatusChange('connecting');
 
-  const channel: RealtimeChannel = client
-    .channel('brilink-treasury-realtime')
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'transactions' },
-      scheduleRefresh
-    )
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'cash_mutations' },
-      scheduleRefresh
-    )
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'branches' },
-      scheduleRefresh
-    )
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'central_account' },
-      scheduleRefresh
-    )
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'daily_closings' },
-      scheduleRefresh
-    )
-    .subscribe((status) => {
-      if (status === 'SUBSCRIBED') {
-        onStatusChange('live');
-      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-        onStatusChange('offline');
-      }
-    });
+  const channelName = isOwner
+    ? 'brilink-treasury-realtime-owner'
+    : `brilink-treasury-realtime-branch-${branchId ?? 'unknown'}`;
+
+  let channel: RealtimeChannel = client.channel(channelName);
+
+  if (isOwner) {
+    channel = channel
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'transactions' },
+        scheduleOperationalRefresh
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'cash_mutations' },
+        scheduleOperationalRefresh
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'branches' },
+        scheduleOperationalRefresh
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'central_account' },
+        scheduleOperationalRefresh
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'daily_closings' },
+        scheduleClosingsRefresh
+      );
+  } else if (branchId) {
+    // Admin Cabang hanya menerima event untuk cabangnya sendiri (hemat bandwidth & query)
+    channel = channel
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'transactions',
+          filter: `branch_id=eq.${branchId}`,
+        },
+        scheduleOperationalRefresh
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'cash_mutations',
+          filter: `branch_id=eq.${branchId}`,
+        },
+        scheduleOperationalRefresh
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'branches',
+          filter: `id=eq.${branchId}`,
+        },
+        scheduleOperationalRefresh
+      );
+  }
+
+  channel.subscribe((status) => {
+    if (status === 'SUBSCRIBED') {
+      onStatusChange('live');
+    } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+      onStatusChange('offline');
+    }
+  });
 
   return () => {
-    if (debounceTimer) clearTimeout(debounceTimer);
+    if (operationalTimer) clearTimeout(operationalTimer);
+    if (closingsTimer) clearTimeout(closingsTimer);
     void client.removeChannel(channel);
   };
 }

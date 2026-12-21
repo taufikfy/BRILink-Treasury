@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ProfitLossAnalytics } from '../components/reports/ProfitLossAnalytics';
 import { useAuth } from '../context/AuthContext';
 import { exportTransactionsCSV, formatRp, getBranchName } from '../utils/format';
@@ -6,11 +6,15 @@ import { exportTransactionsCSV, formatRp, getBranchName } from '../utils/format'
 type LaporanTab = 'harian' | 'labarugi';
 
 export function LaporanPage() {
-  const { state, showToast } = useAuth();
+  const { state, showToast, ensureClosingsLoaded } = useAuth();
   const [activeTab, setActiveTab] = useState<LaporanTab>('labarugi');
   const [branchFilter, setBranchFilter] = useState('all');
   const [katFilter, setKatFilter] = useState('all');
   const [search, setSearch] = useState('');
+
+  useEffect(() => {
+    void ensureClosingsLoaded();
+  }, [ensureClosingsLoaded]);
 
   const { filtered, totalOmzet, totalProfit } = useMemo(() => {
     const q = search.trim().toLowerCase();
