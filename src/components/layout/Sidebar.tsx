@@ -4,7 +4,6 @@ import {
   CreditCard,
   FileSpreadsheet,
   KeyRound,
-  Landmark,
   LayoutGrid,
   LogOut,
   Smartphone,
@@ -15,6 +14,7 @@ import {
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { formatRp, getBranchName } from '../../utils/format';
+import { BrandLogo } from './BrandLogo';
 
 interface SidebarProps {
   mobileOpen: boolean;
@@ -64,19 +64,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
         {/* Institutional Brand Header */}
         <div className="p-5 pb-4 border-b border-white/10">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-bri-orange to-[#FF8A3D] flex items-center justify-center font-extrabold text-sm shadow-lg shadow-orange-950/40 ring-1 ring-white/25">
-                <Landmark className="w-5 h-5 text-white" />
-              </div>
-              <div>
-                <h2 className="font-extrabold text-[15px] leading-tight tracking-tight text-white">
-                  BRILink-Treasury
-                </h2>
-                <p className="text-[10px] font-medium text-blue-200/80 uppercase tracking-wider mt-0.5">
-                  Multi-Cabang Control
-                </p>
-              </div>
-            </div>
+            <BrandLogo size="md" theme="dark" />
             <button
               type="button"
               onClick={onCloseMobile}
@@ -271,7 +259,10 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
           )}
           <button
             type="button"
-            onClick={() => void logout()}
+            onClick={() => {
+              onCloseMobile();
+              void logout();
+            }}
             className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-red-500/15 border border-red-400/25 text-red-200 hover:bg-red-500/25 hover:text-white text-xs font-bold transition-all cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />

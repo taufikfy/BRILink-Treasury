@@ -22,13 +22,13 @@ export function ToastContainer() {
   };
 
   return (
-    <div className="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none no-print">
+    <div className="fixed inset-x-4 top-3 sm:left-auto sm:right-5 sm:top-5 z-[100] flex flex-col items-center sm:items-end gap-2 sm:max-w-sm pointer-events-none no-print">
       {toasts.map((t) => {
         const { cls, Icon } = styleMap[t.type];
         return (
           <div
             key={t.id}
-            className={`pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-xl text-xs font-bold transition-all ${cls}`}
+            className={`pointer-events-auto inline-flex items-center gap-2 max-w-full px-3.5 py-2.5 rounded-2xl border shadow-xl text-xs font-bold transition-all ${cls}`}
           >
             <Icon className="w-4 h-4 shrink-0" />
             <span className="leading-snug">{t.message}</span>

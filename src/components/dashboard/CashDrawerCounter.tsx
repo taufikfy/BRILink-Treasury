@@ -88,45 +88,62 @@ export function CashDrawerCounter({ branches, lockedBranchId }: CashDrawerCounte
   if (!activeBranch) return null;
 
   return (
-    <div className="treasury-card rounded-2xl p-5 space-y-4 no-print">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-bri-light text-bri-blue flex items-center justify-center shrink-0">
-            <Calculator className="w-4 h-4" />
+    <div className="treasury-card rounded-2xl p-4 sm:p-5 space-y-4 no-print">
+      <div className="space-y-3 pb-3.5 border-b border-slate-100">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-bri-light text-bri-blue flex items-center justify-center shrink-0">
+              <Calculator className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="font-extrabold text-[13px] sm:text-sm text-slate-900 leading-snug">
+                Kalkulator Cek Fisik Laci
+              </h3>
+              <p className="text-[11px] sm:text-xs text-slate-500 leading-relaxed mt-0.5">
+                Rekonsiliasi shift — cocokkan lembar uang fisik dengan sistem
+              </p>
+            </div>
           </div>
-          <div>
-            <h3 className="font-bold text-sm text-slate-800">
-              Kalkulator Cek Fisik Laci (Rekonsiliasi Shift)
-            </h3>
-            <p className="text-xs text-slate-500">
-              Hitung jumlah lembar uang di laci untuk memastikan cocok dengan catatan sistem
-            </p>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {!lockedBranchId && branches.length > 1 && (
+              <select
+                value={activeBranch.id}
+                onChange={(e) => setSelectedBranchId(e.target.value)}
+                className="hidden sm:block px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
+              >
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            )}
+            <button
+              type="button"
+              onClick={handleReset}
+              title="Reset hitungan"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-600 text-[11px] font-bold transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reset</span>
+            </button>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          {!lockedBranchId && branches.length > 1 && (
-            <select
-              value={activeBranch.id}
-              onChange={(e) => setSelectedBranchId(e.target.value)}
-              className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
-            >
-              {branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-          )}
-          <button
-            type="button"
-            onClick={handleReset}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
+        {!lockedBranchId && branches.length > 1 && (
+          <select
+            value={activeBranch.id}
+            onChange={(e) => setSelectedBranchId(e.target.value)}
+            className="sm:hidden w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-slate-50 text-slate-700"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Reset</span>
-          </button>
-        </div>
+            {branches.map((b) => (
+              <option key={b.id} value={b.id}>
+                Cabang: {b.name}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 font-num">

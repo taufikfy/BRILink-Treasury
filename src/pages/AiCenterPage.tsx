@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { Activity, MessageSquareText, ShieldAlert } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AiChatDrawer } from '../components/ai/AiChatDrawer';
 import { AuditPanel } from '../components/ai/AuditPanel';
@@ -11,7 +12,7 @@ export type AiSubTab = 'audit' | 'likuiditas' | 'chat';
 export function AiCenterPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { showToast, ensureClosingsLoaded } = useAuth();
+  const { showToast, ensureClosingsLoaded, anomalies } = useAuth();
 
   useEffect(() => {
     void ensureClosingsLoaded();
@@ -21,10 +22,32 @@ export function AiCenterPage() {
   const subTab: AiSubTab =
     rawTab === 'likuiditas' || rawTab === 'chat' ? rawTab : 'audit';
 
-  const tabs: Array<{ id: AiSubTab; label: string }> = [
-    { id: 'audit', label: 'Audit & Anti-Fraud' },
-    { id: 'likuiditas', label: 'Prediksi Likuiditas' },
-    { id: 'chat', label: 'AI Asisten Laporan' },
+  const tabs: Array<{
+    id: AiSubTab;
+    label: string;
+    shortLabel: string;
+    icon: typeof ShieldAlert;
+    badge?: number;
+  }> = [
+    {
+      id: 'audit',
+      label: 'Audit & Anti-Fraud',
+      shortLabel: 'Audit',
+      icon: ShieldAlert,
+      badge: anomalies.length,
+    },
+    {
+      id: 'likuiditas',
+      label: 'Prediksi Likuiditas',
+      shortLabel: 'Likuiditas',
+      icon: Activity,
+    },
+    {
+      id: 'chat',
+      label: 'AI Asisten Laporan',
+      shortLabel: 'Asisten AI',
+      icon: MessageSquareText,
+    },
   ];
 
   const handlePrefillMutasi = (prefill: MutasiPrefill) => {
@@ -33,22 +56,35 @@ export function AiCenterPage() {
   };
 
   return (
-    <section className="space-y-5">
-      <div className="treasury-card p-1.5 rounded-2xl flex flex-wrap gap-1.5">
+    <section className="space-y-4 sm:space-y-5">
+      {/* Clean 3-Column Single-Row Segmented Control */}
+      <div className="treasury-card p-1 rounded-2xl grid grid-cols-3 gap-1">
         {tabs.map((t) => {
           const active = subTab === t.id;
+          const Icon = t.icon;
           return (
             <button
               key={t.id}
               type="button"
               onClick={() => setSearchParams(t.id === 'audit' ? {} : { tab: t.id })}
-              className={`flex-1 min-w-[140px] py-2.5 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`relative flex items-center justify-center gap-1.5 py-2.5 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer ${
                 active
-                  ? 'bg-gradient-to-r from-bri-navy to-bri-blue text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-100'
+                  ? 'bg-gradient-to-r from-bri-navy to-bri-dark text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
-              {t.label}
+              <Icon className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-bri-orange' : 'text-slate-400'}`} />
+              <span className="sm:hidden truncate">{t.shortLabel}</span>
+              <span className="hidden sm:inline truncate">{t.label}</span>
+              {typeof t.badge === 'number' && t.badge > 0 && (
+                <span
+                  className={`min-w-4 h-4 px-1 rounded-full text-[9px] font-extrabold font-num inline-flex items-center justify-center shrink-0 ${
+                    active ? 'bg-bri-orange text-white' : 'bg-red-500 text-white'
+                  }`}
+                >
+                  {t.badge}
+                </span>
+              )}
             </button>
           );
         })}

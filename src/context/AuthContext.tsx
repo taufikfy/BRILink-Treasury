@@ -331,10 +331,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [realtimeStatus, setRealtimeStatus] = useState<RealtimeStatus>(
     isSupabaseConfigured ? 'connecting' : 'demo'
   );
+  const [realtimeReconnectKey, setRealtimeReconnectKey] = useState<number>(0);
+  const realtimeStatusRef = useRef<RealtimeStatus>(realtimeStatus);
   const opSyncInFlightRef = useRef(false);
   const opSyncQueuedRef = useRef(false);
   const closingsLoadedRef = useRef(false);
   const closingsInFlightRef = useRef(false);
+
+  useEffect(() => {
+    realtimeStatusRef.current = realtimeStatus;
+  }, [realtimeStatus]);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState>({
     open: false,
@@ -373,15 +379,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setConfirmDialog({ open: false, title: '', message: '', onConfirm: null });
   }, []);
 
-  const loadOperationalState = useCallback(async () => {
-    if (!isSupabaseConfigured) return;
+  const loadOperationalState = useCallback(async (): Promise<boolean> => {
+    if (!isSupabaseConfigured) return true;
     if (opSyncInFlightRef.current) {
       opSyncQueuedRef.current = true;
-      return;
+      return true;
     }
 
     opSyncInFlightRef.current = true;
     setSyncing(true);
+    let ok = true;
     try {
       do {
         opSyncQueuedRef.current = false;
@@ -397,6 +404,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }));
       } while (opSyncQueuedRef.current);
     } catch (err) {
+      ok = false;
       showToast(
         err instanceof Error ? err.message : 'Gagal menyinkronkan data dari Supabase.',
         'error'
@@ -405,6 +413,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       opSyncInFlightRef.current = false;
       setSyncing(false);
     }
+    return ok;
   }, [showToast]);
 
   const loadUsersList = useCallback(async () => {
@@ -459,12 +468,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshLiveData = useCallback(async () => {
     if (!currentUser || !isSupabaseConfigured) return;
     const ownerFlag = currentUser.role === 'owner';
-    await Promise.all([
+    const wasDisconnected = realtimeStatusRef.current !== 'live';
+
+    if (wasDisconnected) {
+      setRealtimeReconnectKey((k) => k + 1);
+    }
+
+    const [opOk] = await Promise.all([
       loadOperationalState(),
       ownerFlag ? loadUsersList() : Promise.resolve(),
       ownerFlag && closingsLoadedRef.current ? ensureClosingsLoaded(true) : Promise.resolve(),
     ]);
-  }, [currentUser, loadOperationalState, loadUsersList, ensureClosingsLoaded]);
+
+    if (opOk) {
+      showToast(
+        wasDisconnected
+          ? 'Data disinkronkan & menyambungkan ulang Realtime...'
+          : 'Data berhasil disinkronkan!',
+        'success'
+      );
+    }
+  }, [currentUser, loadOperationalState, loadUsersList, ensureClosingsLoaded, showToast]);
 
   // Bootstrap Supabase Auth session (verified via getUser) & listen for auth changes
   useEffect(() => {
@@ -563,9 +587,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     currentUserId,
     currentUserRole,
     currentUserBranchId,
+    realtimeReconnectKey,
     loadOperationalState,
     ensureClosingsLoaded,
   ]);
+
+  // Auto-resync & revive Realtime when returning to tab (iOS/Android sleep) or network reconnects
+  useEffect(() => {
+    if (!isSupabaseConfigured || !currentUserId) return;
+
+    const handleResume = () => {
+      if (document.visibilityState === 'hidden') return;
+      void loadOperationalState();
+      if (realtimeStatusRef.current !== 'live') {
+        setRealtimeReconnectKey((k) => k + 1);
+      }
+    };
+
+    const handleOffline = () => {
+      setRealtimeStatus('offline');
+    };
+
+    document.addEventListener('visibilitychange', handleResume);
+    window.addEventListener('online', handleResume);
+    window.addEventListener('offline', handleOffline);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleResume);
+      window.removeEventListener('online', handleResume);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [currentUserId, loadOperationalState]);
 
   const login = useCallback(
     async (identifier: string, password: string): Promise<boolean> => {

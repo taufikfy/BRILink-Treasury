@@ -27,14 +27,14 @@ export function BrilinkPage() {
           </span>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs font-num">
-            <thead className="bg-slate-50/90 text-slate-500 uppercase text-[10px] font-bold tracking-wider border-b border-slate-200/70">
+          <table className="treasury-table font-num">
+            <thead className="bg-slate-50/90 text-slate-500 uppercase text-[9.5px] sm:text-[10px] font-bold tracking-wider border-b border-slate-200/70">
               <tr>
-                <th className="px-3 py-3">Waktu / Cabang</th>
-                <th className="px-3 py-3">Jenis &amp; Nomor</th>
-                <th className="px-3 py-3 text-right">Nominal</th>
-                <th className="px-3 py-3 text-right">Fee Agen / BRI</th>
-                <th className="px-3 py-3 text-center">Aksi</th>
+                <th className="px-2.5 sm:px-3 py-2.5">Waktu / Cabang</th>
+                <th className="px-2.5 sm:px-3 py-2.5">Jenis &amp; Nomor</th>
+                <th className="px-2.5 sm:px-3 py-2.5 text-right">Nominal</th>
+                <th className="px-2.5 sm:px-3 py-2.5 text-right">Fee Agen / BRI</th>
+                <th className="px-2.5 sm:px-3 py-2.5 text-center">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -49,13 +49,13 @@ export function BrilinkPage() {
                   const branchName = getBranchName(state.branches, tx.branchId);
                   return (
                     <tr key={tx.id} className="hover:bg-slate-50">
-                      <td className="px-3 py-3">
+                      <td className="px-2.5 sm:px-3 py-2.5">
                         <p className="font-bold text-slate-800">{tx.waktu}</p>
                         <p className="text-[10px] text-slate-500">{branchName}</p>
                       </td>
-                      <td className="px-3 py-3">
+                      <td className="px-2.5 sm:px-3 py-2.5">
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          className={`inline-block px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10px] font-bold ${
                             tx.jenis === 'Tarik Tunai'
                               ? 'bg-orange-100 text-bri-orange'
                               : 'bg-bri-light text-bri-blue'
@@ -64,16 +64,21 @@ export function BrilinkPage() {
                           {tx.jenis}
                         </span>
                         <p className="font-semibold text-slate-700 mt-0.5">{tx.nomor}</p>
-                        <p className="text-[10px] text-slate-400">{tx.keterangan || '-'}</p>
+                        <p
+                          title={tx.keterangan || '-'}
+                          className="text-[10px] text-slate-400 max-w-[150px] sm:max-w-[200px] truncate"
+                        >
+                          {tx.keterangan || '-'}
+                        </p>
                       </td>
-                      <td className="px-3 py-3 text-right font-extrabold text-slate-900">
+                      <td className="px-2.5 sm:px-3 py-2.5 text-right font-extrabold text-slate-900">
                         {formatRp(tx.nominal)}
                       </td>
-                      <td className="px-3 py-3 text-right">
+                      <td className="px-2.5 sm:px-3 py-2.5 text-right">
                         <p className="text-emerald-600 font-bold">+{formatRp(tx.feeAgen)}</p>
                         <p className="text-[10px] text-red-500">-{formatRp(tx.feeBrilink)}</p>
                       </td>
-                      <td className="px-3 py-3 text-center">
+                      <td className="px-2.5 sm:px-3 py-2.5 text-center">
                         <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"

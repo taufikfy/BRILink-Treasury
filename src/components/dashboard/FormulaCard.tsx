@@ -115,9 +115,15 @@ export function FormulaCard({
 
         {/* Liquidity Allocation Bar */}
         <div className="space-y-1.5">
-          <div className="flex justify-between text-[11px] font-semibold text-slate-500">
-            <span>Alokasi Digital (Rekening Pusat {pusatShare}%)</span>
-            <span>Alokasi Fisik (Cash Cabang {cashShare}%)</span>
+          <div className="flex items-center justify-between gap-2 text-[10.5px] sm:text-[11px] font-semibold text-slate-500">
+            <span className="truncate">
+              <span className="sm:hidden">Digital Pusat ({pusatShare}%)</span>
+              <span className="hidden sm:inline">Alokasi Digital (Rekening Pusat {pusatShare}%)</span>
+            </span>
+            <span className="truncate text-right">
+              <span className="sm:hidden">Cash Cabang ({cashShare}%)</span>
+              <span className="hidden sm:inline">Alokasi Fisik (Cash Cabang {cashShare}%)</span>
+            </span>
           </div>
           <div className="w-full h-2 rounded-full bg-orange-200 overflow-hidden flex">
             <div

@@ -387,106 +387,149 @@ export function subscribeToRealtimeChanges({
   onStatusChange,
 }: RealtimeSubscriptionOptions): () => void {
   const client = requireClient();
+  let disposed = false;
+  let activeChannel: RealtimeChannel | null = null;
   let operationalTimer: ReturnType<typeof setTimeout> | null = null;
   let closingsTimer: ReturnType<typeof setTimeout> | null = null;
+  let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  let retryCount = 0;
+  const MAX_RETRIES = 6;
 
   const scheduleOperationalRefresh = () => {
+    if (disposed) return;
     if (operationalTimer) clearTimeout(operationalTimer);
     operationalTimer = setTimeout(() => {
-      onOperationalChange();
+      if (!disposed) onOperationalChange();
     }, 350);
   };
 
   const scheduleClosingsRefresh = () => {
-    if (!onClosingsChange) return;
+    if (disposed || !onClosingsChange) return;
     if (closingsTimer) clearTimeout(closingsTimer);
     closingsTimer = setTimeout(() => {
-      onClosingsChange();
+      if (!disposed) onClosingsChange();
     }, 500);
   };
 
-  onStatusChange('connecting');
+  const scheduleReconnect = () => {
+    if (disposed || retryCount >= MAX_RETRIES || reconnectTimer) return;
+    const delayMs = Math.min(3000 * 2 ** retryCount, 30000);
+    retryCount += 1;
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = null;
+      if (!disposed) connect();
+    }, delayMs);
+  };
 
-  const channelName = isOwner
-    ? 'brilink-treasury-realtime-owner'
-    : `brilink-treasury-realtime-branch-${branchId ?? 'unknown'}`;
-
-  let channel: RealtimeChannel = client.channel(channelName);
-
-  if (isOwner) {
-    channel = channel
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'transactions' },
-        scheduleOperationalRefresh
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'cash_mutations' },
-        scheduleOperationalRefresh
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'branches' },
-        scheduleOperationalRefresh
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'central_account' },
-        scheduleOperationalRefresh
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'daily_closings' },
-        scheduleClosingsRefresh
-      );
-  } else if (branchId) {
-    // Admin Cabang hanya menerima event untuk cabangnya sendiri (hemat bandwidth & query)
-    channel = channel
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'transactions',
-          filter: `branch_id=eq.${branchId}`,
-        },
-        scheduleOperationalRefresh
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'cash_mutations',
-          filter: `branch_id=eq.${branchId}`,
-        },
-        scheduleOperationalRefresh
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'branches',
-          filter: `id=eq.${branchId}`,
-        },
-        scheduleOperationalRefresh
-      );
-  }
-
-  channel.subscribe((status) => {
-    if (status === 'SUBSCRIBED') {
-      onStatusChange('live');
-    } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-      onStatusChange('offline');
+  const connect = () => {
+    if (disposed) return;
+    if (activeChannel) {
+      const stale = activeChannel;
+      activeChannel = null;
+      void client.removeChannel(stale);
     }
-  });
+
+    onStatusChange('connecting');
+
+    const channelBase = isOwner
+      ? 'brilink-treasury-realtime-owner'
+      : `brilink-treasury-realtime-branch-${branchId ?? 'unknown'}`;
+    const channelName = `${channelBase}-${Date.now()}`;
+
+    let channel: RealtimeChannel = client.channel(channelName);
+
+    if (isOwner) {
+      channel = channel
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'transactions' },
+          scheduleOperationalRefresh
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'cash_mutations' },
+          scheduleOperationalRefresh
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'branches' },
+          scheduleOperationalRefresh
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'central_account' },
+          scheduleOperationalRefresh
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'daily_closings' },
+          scheduleClosingsRefresh
+        );
+    } else if (branchId) {
+      // Admin Cabang hanya menerima event untuk cabangnya sendiri (hemat bandwidth & query)
+      channel = channel
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'transactions',
+            filter: `branch_id=eq.${branchId}`,
+          },
+          scheduleOperationalRefresh
+        )
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'cash_mutations',
+            filter: `branch_id=eq.${branchId}`,
+          },
+          scheduleOperationalRefresh
+        )
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'branches',
+            filter: `id=eq.${branchId}`,
+          },
+          scheduleOperationalRefresh
+        );
+    }
+
+    activeChannel = channel;
+
+    channel.subscribe((status) => {
+      if (disposed || activeChannel !== channel) return;
+      if (status === 'SUBSCRIBED') {
+        retryCount = 0;
+        if (reconnectTimer) {
+          clearTimeout(reconnectTimer);
+          reconnectTimer = null;
+        }
+        onStatusChange('live');
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+        onStatusChange('offline');
+        scheduleReconnect();
+      }
+    });
+  };
+
+  connect();
 
   return () => {
+    disposed = true;
     if (operationalTimer) clearTimeout(operationalTimer);
     if (closingsTimer) clearTimeout(closingsTimer);
-    void client.removeChannel(channel);
+    if (reconnectTimer) clearTimeout(reconnectTimer);
+    if (activeChannel) {
+      const toRemove = activeChannel;
+      activeChannel = null;
+      void client.removeChannel(toRemove);
+    }
   };
 }
 

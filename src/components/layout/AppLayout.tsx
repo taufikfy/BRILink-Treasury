@@ -12,7 +12,7 @@ export function AppLayout() {
     <div className="min-h-screen flex flex-col lg:flex-row bg-[#F4F7FB]">
       <ConfirmModal />
 
-      <MobileTopBar onToggleMobileSidebar={() => setMobileSidebarOpen((v) => !v)} />
+      <MobileTopBar />
 
       <Sidebar mobileOpen={mobileSidebarOpen} onCloseMobile={() => setMobileSidebarOpen(false)} />
 

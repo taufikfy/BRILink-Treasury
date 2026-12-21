@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Building2, Plus, Trash2, UserPlus, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { formatRp, getBranchName, parseRp } from '../utils/format';
 
@@ -54,22 +55,32 @@ export function KelolaPage() {
   };
 
   return (
-    <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <section className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 items-stretch">
       {/* Kelola Cabang */}
-      <div className="treasury-card rounded-2xl p-5 sm:p-6 space-y-4 font-num">
-        <div className="pb-3 border-b border-slate-100">
-          <h3 className="font-extrabold text-sm text-slate-900">Kelola Daftar Cabang</h3>
-          <p className="text-[11px] text-slate-500">Tambah atau hapus unit cabang operasional</p>
+      <div className="treasury-card rounded-2xl p-4 sm:p-5 space-y-4 font-num flex flex-col">
+        <div className="flex items-start gap-3 pb-3.5 border-b border-slate-100">
+          <div className="w-9 h-9 rounded-xl bg-bri-light text-bri-blue flex items-center justify-center shrink-0">
+            <Building2 className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="font-extrabold text-[13px] sm:text-sm text-slate-900 leading-snug">
+              Kelola Daftar Cabang
+            </h3>
+            <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
+              Tambah atau hapus unit cabang operasional
+            </p>
+          </div>
         </div>
+
         <form onSubmit={handleAddBranch} className="space-y-2.5">
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <input
               type="text"
               required
               value={newBranchName}
               onChange={(e) => setNewBranchName(e.target.value)}
               placeholder="Nama Cabang Baru"
-              className="px-3 py-2 rounded-xl border border-slate-300 text-xs"
+              className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:border-bri-blue focus:ring-2 focus:ring-bri-blue/15"
             />
             <input
               type="text"
@@ -79,28 +90,31 @@ export function KelolaPage() {
                 const raw = e.target.value.replace(/[^0-9]/g, '');
                 setNewBranchCash(raw === '' ? '' : parseInt(raw, 10).toLocaleString('id-ID'));
               }}
-              placeholder="Cash Awal (Rp, default 0)"
-              className="px-3 py-2 rounded-xl border border-slate-300 text-xs"
+              placeholder="Cash Awal (Rp, opsional)"
+              className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:border-bri-blue focus:ring-2 focus:ring-bri-blue/15"
             />
           </div>
           <button
             type="submit"
             disabled={busyBranch}
-            className="w-full py-2.5 rounded-xl bg-bri-blue hover:bg-bri-dark disabled:opacity-60 text-white text-xs font-bold cursor-pointer"
+            className="w-full h-10 inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-bri-navy to-bri-dark hover:opacity-95 disabled:opacity-60 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
           >
-            {busyBranch ? 'Menyimpan...' : 'Tambah Cabang'}
+            <Plus className="w-3.5 h-3.5 text-bri-orange" />
+            <span>{busyBranch ? 'Menyimpan...' : 'Tambah Cabang'}</span>
           </button>
         </form>
 
-        <div className="space-y-2">
+        <div className="space-y-2 pt-1">
           {state.branches.map((b) => (
             <div
               key={b.id}
-              className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs"
+              className="p-3 rounded-xl bg-slate-50 border border-slate-200/90 flex items-center justify-between gap-3 text-xs"
             >
-              <div>
-                <p className="font-bold text-slate-800">{b.name}</p>
-                <p className="text-[11px] text-slate-500">Cash Awal: {formatRp(b.cashAwal)}</p>
+              <div className="min-w-0 flex-1">
+                <p className="font-bold text-slate-900 truncate">{b.name}</p>
+                <p className="text-[11px] text-slate-500 mt-0.5 truncate">
+                  Cash Awal: {formatRp(b.cashAwal)}
+                </p>
               </div>
               {state.branches.length > 1 && (
                 <button
@@ -114,9 +128,10 @@ export function KelolaPage() {
                       }
                     )
                   }
-                  className="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 text-[11px] font-bold shrink-0 cursor-pointer"
                 >
-                  Hapus
+                  <Trash2 className="w-3 h-3" />
+                  <span>Hapus</span>
                 </button>
               )}
             </div>
@@ -125,31 +140,41 @@ export function KelolaPage() {
       </div>
 
       {/* Kelola User */}
-      <div className="treasury-card rounded-2xl p-5 sm:p-6 space-y-4">
-        <div className="pb-3 border-b border-slate-100">
-          <h3 className="font-extrabold text-sm text-slate-900">Kelola User Admin</h3>
-          <p className="text-[11px] text-slate-500">Daftarkan operator kasir terkunci per cabang</p>
+      <div className="treasury-card rounded-2xl p-4 sm:p-5 space-y-4 flex flex-col">
+        <div className="flex items-start gap-3 pb-3.5 border-b border-slate-100">
+          <div className="w-9 h-9 rounded-xl bg-orange-50 text-bri-orange flex items-center justify-center shrink-0">
+            <Users className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="font-extrabold text-[13px] sm:text-sm text-slate-900 leading-snug">
+              Kelola User Admin
+            </h3>
+            <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
+              Daftarkan operator kasir terkunci per cabang
+            </p>
+          </div>
         </div>
+
         <form onSubmit={handleAddUser} className="space-y-2.5">
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <input
               type="text"
               required
               value={newUserName}
               onChange={(e) => setNewUserName(e.target.value)}
               placeholder="Nama Lengkap"
-              className="px-3 py-2 rounded-xl border border-slate-300 text-xs"
+              className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:border-bri-blue focus:ring-2 focus:ring-bri-blue/15"
             />
             <input
               type={isSupabaseReady ? 'email' : 'text'}
               required
               value={newUserUsername}
               onChange={(e) => setNewUserUsername(e.target.value)}
-              placeholder={isSupabaseReady ? 'Email Admin (auth)' : 'Username'}
-              className="px-3 py-2 rounded-xl border border-slate-300 text-xs"
+              placeholder={isSupabaseReady ? 'Email Admin' : 'Username'}
+              className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:border-bri-blue focus:ring-2 focus:ring-bri-blue/15"
             />
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <input
               type="password"
               required
@@ -157,12 +182,12 @@ export function KelolaPage() {
               value={newUserPass}
               onChange={(e) => setNewUserPass(e.target.value)}
               placeholder={isSupabaseReady ? 'Password (min 6)' : 'Password (min 4)'}
-              className="px-3 py-2 rounded-xl border border-slate-300 text-xs"
+              className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:border-bri-blue focus:ring-2 focus:ring-bri-blue/15"
             />
             <select
               value={selectedUserBranch}
               onChange={(e) => setNewUserBranch(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white"
+              className="w-full h-10 px-3 rounded-xl border border-slate-300 text-xs font-semibold bg-white text-slate-700"
             >
               {state.branches.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -174,23 +199,23 @@ export function KelolaPage() {
           <button
             type="submit"
             disabled={busyUser}
-            className="w-full py-2.5 rounded-xl bg-bri-orange hover:bg-bri-orangeHover disabled:opacity-60 text-white text-xs font-bold cursor-pointer"
+            className="w-full h-10 inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-bri-orange to-[#FF8A3D] hover:opacity-95 disabled:opacity-60 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
           >
-            {busyUser ? 'Mendaftarkan...' : 'Tambah Admin Cabang'}
+            <UserPlus className="w-3.5 h-3.5" />
+            <span>{busyUser ? 'Mendaftarkan...' : 'Tambah Admin Cabang'}</span>
           </button>
         </form>
 
-        <div className="space-y-2">
+        <div className="space-y-2 pt-1">
           {state.users.map((u) => (
             <div
               key={u.id ?? u.username}
-              className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs"
+              className="p-3 rounded-xl bg-slate-50 border border-slate-200/90 flex items-center justify-between gap-3 text-xs"
             >
-              <div>
-                <p className="font-bold text-slate-800">
-                  {u.name} <span className="text-slate-400">({u.username})</span>
-                </p>
-                <p className="text-[11px] text-slate-500">
+              <div className="min-w-0 flex-1">
+                <p className="font-bold text-slate-900 truncate">{u.name}</p>
+                <p className="text-[11px] text-slate-500 truncate mt-0.5">{u.username}</p>
+                <p className="text-[10.5px] font-semibold text-bri-blue/80 mt-0.5 truncate">
                   {u.role === 'owner'
                     ? 'Super User (Owner)'
                     : getBranchName(state.branches, u.branchId)}
@@ -204,12 +229,13 @@ export function KelolaPage() {
                       void deleteUser(u.username, u.id);
                     })
                   }
-                  className="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 text-[11px] font-bold shrink-0 cursor-pointer"
                 >
-                  Hapus
+                  <Trash2 className="w-3 h-3" />
+                  <span>Hapus</span>
                 </button>
               ) : (
-                <span className="px-2 py-0.5 rounded-full bg-bri-light text-bri-blue text-[10px] font-bold">
+                <span className="px-2.5 py-1 rounded-full bg-bri-light text-bri-blue border border-blue-200/70 text-[10px] font-extrabold shrink-0">
                   OWNER
                 </span>
               )}

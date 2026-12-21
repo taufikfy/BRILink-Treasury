@@ -336,23 +336,25 @@ export function ProfitLossAnalytics() {
   };
 
   return (
-    <div className="space-y-6 font-num">
+    <div className="space-y-4 sm:space-y-5 font-num">
       {closingsLoading && (
         <div className="treasury-card rounded-2xl px-4 py-2.5 flex items-center gap-2.5 text-xs font-semibold text-bri-blue bg-bri-light/60 border-blue-200 no-print">
           <span className="w-2 h-2 rounded-full bg-bri-blue animate-pulse" />
           <span>Menyinkronkan arsip tutup buku multi-cabang...</span>
         </div>
       )}
-      {/* Controls Bar */}
-      <div className="treasury-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 no-print">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl bg-slate-100 p-1">
+
+      {/* Uniform Structured Controls Bar */}
+      <div className="treasury-card rounded-2xl p-4 space-y-2.5 no-print">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-center">
+          {/* Mode Toggle */}
+          <div className="lg:col-span-3 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 h-9">
             <button
               type="button"
               onClick={() => setMode('monthly')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 mode === 'monthly'
-                  ? 'bg-bri-blue text-white shadow-xs'
+                  ? 'bg-gradient-to-r from-bri-navy to-bri-dark text-white shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -361,9 +363,9 @@ export function ProfitLossAnalytics() {
             <button
               type="button"
               onClick={() => setMode('yearly')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 mode === 'yearly'
-                  ? 'bg-bri-blue text-white shadow-xs'
+                  ? 'bg-gradient-to-r from-bri-navy to-bri-dark text-white shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -371,120 +373,130 @@ export function ProfitLossAnalytics() {
             </button>
           </div>
 
-          {mode === 'monthly' && (
+          {/* Period Selectors */}
+          <div className={`lg:col-span-3 grid gap-2 ${mode === 'monthly' ? 'grid-cols-2' : 'grid-cols-1'}`}>
+            {mode === 'monthly' && (
+              <select
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(Number(e.target.value))}
+                className="w-full h-9 px-3 rounded-xl border border-slate-300 text-xs font-semibold bg-white text-slate-700"
+              >
+                {MONTH_NAMES.map((name, idx) => (
+                  <option key={name} value={idx + 1}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            )}
+
             <select
-              value={selectedMonth}
-              onChange={(e) => setSelectedMonth(Number(e.target.value))}
-              className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
+              value={selectedYear}
+              onChange={(e) => setSelectedYear(Number(e.target.value))}
+              className="w-full h-9 px-3 rounded-xl border border-slate-300 text-xs font-semibold bg-white text-slate-700"
             >
-              {MONTH_NAMES.map((name, idx) => (
-                <option key={name} value={idx + 1}>
-                  {name}
+              {availableYears.map((y) => (
+                <option key={y} value={y}>
+                  {y}
                 </option>
               ))}
             </select>
-          )}
+          </div>
 
-          <select
-            value={selectedYear}
-            onChange={(e) => setSelectedYear(Number(e.target.value))}
-            className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
-          >
-            {availableYears.map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </select>
-
-          <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700 cursor-pointer select-none">
+          {/* Live Today Checkbox */}
+          <label className="lg:col-span-3 h-9 inline-flex items-center gap-2 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer select-none">
             <input
               type="checkbox"
               checked={includeLiveToday}
               onChange={(e) => setIncludeLiveToday(e.target.checked)}
-              className="rounded accent-bri-blue"
+              className="rounded accent-bri-blue shrink-0"
             />
-            <span>Sertakan transaksi hari ini</span>
+            <span className="truncate">Sertakan transaksi hari ini</span>
           </label>
-        </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            disabled={analysis.activeBuckets.length === 0}
-            onClick={handleExportCSV}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Export CSV</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-bri-blue hover:bg-bri-dark text-white text-xs font-bold cursor-pointer"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            <span>Cetak</span>
-          </button>
+          {/* Uniform Export & Print Buttons */}
+          <div className="lg:col-span-3 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={analysis.activeBuckets.length === 0}
+              onClick={handleExportCSV}
+              className="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold transition-colors cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 shrink-0" />
+              <span>CSV</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl bg-gradient-to-r from-bri-navy to-bri-dark hover:opacity-95 text-white text-xs font-bold transition-all cursor-pointer"
+            >
+              <Printer className="w-3.5 h-3.5 shrink-0" />
+              <span>Cetak</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div
-          className={`p-4 rounded-2xl border ${
-            analysis.totalProfit >= 0
-              ? 'bg-emerald-50 border-emerald-200'
-              : 'bg-red-50 border-red-200'
-          }`}
-        >
-          <div className="flex items-center justify-between">
-            <p className="text-[11px] font-bold uppercase text-slate-600">
+      {/* Uniform Height & Style KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-stretch">
+        <div className="treasury-card rounded-2xl p-4 flex flex-col justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 truncate">
               Laba / Rugi ({periodTitle})
             </p>
             {analysis.totalProfit >= 0 ? (
-              <TrendingUp className="w-4 h-4 text-emerald-600" />
+              <TrendingUp className="w-4 h-4 text-emerald-600 shrink-0" />
             ) : (
-              <TrendingDown className="w-4 h-4 text-red-600" />
+              <TrendingDown className="w-4 h-4 text-red-600 shrink-0" />
             )}
           </div>
           <p
-            className={`text-xl font-extrabold mt-1 ${
+            className={`text-xl font-extrabold leading-tight ${
               analysis.totalProfit >= 0 ? 'text-emerald-700' : 'text-red-700'
             }`}
           >
             {formatRp(analysis.totalProfit)}
           </p>
-          <p className="text-[10px] text-slate-500 mt-1">
+          <p className="text-[10.5px] text-slate-500 truncate">
             {analysis.growthPct !== null
-              ? `${analysis.growthPct >= 0 ? '+' : ''}${analysis.growthPct}% vs periode sebelumnya`
-              : `${analysis.archivedCount} arsip tutup buku tercatat`}
+              ? `${analysis.growthPct >= 0 ? '+' : ''}${analysis.growthPct}% vs periode lalu`
+              : `${analysis.archivedCount} arsip tutup buku`}
           </p>
         </div>
 
-        <div className="p-4 rounded-2xl bg-bri-light/70 border border-blue-200">
-          <p className="text-[11px] font-bold uppercase text-bri-blue">Total Omzet / Perputaran</p>
-          <p className="text-xl font-extrabold text-bri-blue mt-1">
+        <div className="treasury-card rounded-2xl p-4 flex flex-col justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[10.5px] font-bold uppercase tracking-wider text-bri-blue truncate">
+              Total Omzet
+            </p>
+            <span className="w-2 h-2 rounded-full bg-bri-blue shrink-0" />
+          </div>
+          <p className="text-xl font-extrabold text-bri-blue leading-tight">
             {formatRp(analysis.totalOmzet)}
           </p>
-          <p className="text-[10px] text-slate-500 mt-1">
+          <p className="text-[10.5px] text-slate-500 truncate">
             {analysis.txCount.toLocaleString('id-ID')} transaksi terekam
           </p>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-slate-200 space-y-1.5">
-          <p className="text-[11px] font-bold uppercase text-slate-500">Komposisi Profit</p>
-          <div className="flex justify-between text-xs">
-            <span className="text-bri-blue font-bold">BRILink</span>
-            <span className="font-extrabold text-slate-800">
-              {formatRp(analysis.profitBrilink)}
-            </span>
+        <div className="treasury-card rounded-2xl p-4 flex flex-col justify-between gap-2">
+          <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+            Komposisi Profit
+          </p>
+          <div className="space-y-1">
+            <div className="flex justify-between text-xs">
+              <span className="text-bri-blue font-bold">BRILink</span>
+              <span className="font-extrabold text-slate-800">
+                {formatRp(analysis.profitBrilink)}
+              </span>
+            </div>
+            <div className="flex justify-between text-xs">
+              <span className="text-bri-orange font-bold">Pulsa/PPOB</span>
+              <span className="font-extrabold text-slate-800">
+                {formatRp(analysis.profitPulsa)}
+              </span>
+            </div>
           </div>
-          <div className="flex justify-between text-xs">
-            <span className="text-bri-orange font-bold">Pulsa/PPOB</span>
-            <span className="font-extrabold text-slate-800">{formatRp(analysis.profitPulsa)}</span>
-          </div>
-          <div className="w-full h-2 rounded-full bg-orange-200 overflow-hidden">
+          <div className="w-full h-1.5 rounded-full bg-orange-200 overflow-hidden">
             <div
               className="h-full bg-bri-blue transition-all duration-300"
               style={{ width: `${brilinkSharePct}%` }}
@@ -492,17 +504,17 @@ export function ProfitLossAnalytics() {
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-slate-200">
-          <div className="flex items-center justify-between">
-            <p className="text-[11px] font-bold uppercase text-slate-500">
-              Rata-rata / {mode === 'monthly' ? 'Hari Aktif' : 'Bulan Aktif'}
+        <div className="treasury-card rounded-2xl p-4 flex flex-col justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 truncate">
+              Rata-rata / {mode === 'monthly' ? 'Hari' : 'Bulan'}
             </p>
-            <CalendarDays className="w-4 h-4 text-slate-400" />
+            <CalendarDays className="w-4 h-4 text-slate-400 shrink-0" />
           </div>
-          <p className="text-xl font-extrabold text-slate-900 mt-1">
+          <p className="text-xl font-extrabold text-slate-900 leading-tight">
             {formatRp(analysis.avgProfit)}
           </p>
-          <p className="text-[10px] text-slate-500 mt-1 truncate">
+          <p className="text-[10.5px] text-slate-500 truncate">
             {analysis.peakBucket
               ? `Puncak: ${analysis.peakBucket.label} (${formatRp(analysis.peakBucket.totalProfit)})`
               : 'Belum ada data tutup buku'}
@@ -511,7 +523,7 @@ export function ProfitLossAnalytics() {
       </div>
 
       {/* Bar Chart */}
-      <div className="treasury-card rounded-2xl p-5 space-y-4">
+      <div className="treasury-card rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="font-bold text-sm text-slate-800">
@@ -601,13 +613,13 @@ export function ProfitLossAnalytics() {
             </h3>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 uppercase text-[10px] font-bold">
+            <table className="treasury-table font-num">
+              <thead className="bg-slate-50 text-slate-500 uppercase text-[9.5px] sm:text-[10px] font-bold">
                 <tr>
-                  <th className="px-3 py-3">Cabang</th>
-                  <th className="px-3 py-3 text-right">Omzet</th>
-                  <th className="px-3 py-3 text-right">Profit</th>
-                  <th className="px-3 py-3 text-right">Porsi</th>
+                  <th className="px-2.5 sm:px-3 py-2.5">Cabang</th>
+                  <th className="px-2.5 sm:px-3 py-2.5 text-right">Omzet</th>
+                  <th className="px-2.5 sm:px-3 py-2.5 text-right">Profit</th>
+                  <th className="px-2.5 sm:px-3 py-2.5 text-right">Porsi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -625,24 +637,24 @@ export function ProfitLossAnalytics() {
                         : 0;
                     return (
                       <tr key={br.branchName} className="hover:bg-slate-50">
-                        <td className="px-3 py-2.5">
-                          <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-bri-light text-bri-blue text-[10px] font-extrabold mr-2">
+                        <td className="px-2.5 sm:px-3 py-2.5">
+                          <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-bri-light text-bri-blue text-[10px] font-extrabold mr-1.5">
                             {idx + 1}
                           </span>
                           <span className="font-bold text-slate-800">{br.branchName}</span>
-                          <p className="text-[10px] text-slate-400 ml-7">{br.txCount} trx</p>
+                          <p className="text-[10px] text-slate-400 ml-6.5">{br.txCount} trx</p>
                         </td>
-                        <td className="px-3 py-2.5 text-right text-slate-600">
+                        <td className="px-2.5 sm:px-3 py-2.5 text-right text-slate-600">
                           {formatRp(br.omzet)}
                         </td>
                         <td
-                          className={`px-3 py-2.5 text-right font-extrabold ${
+                          className={`px-2.5 sm:px-3 py-2.5 text-right font-extrabold ${
                             br.totalProfit >= 0 ? 'text-emerald-600' : 'text-red-600'
                           }`}
                         >
                           {formatRp(br.totalProfit)}
                         </td>
-                        <td className="px-3 py-2.5 text-right font-bold text-bri-blue">
+                        <td className="px-2.5 sm:px-3 py-2.5 text-right font-bold text-bri-blue">
                           {share}%
                         </td>
                       </tr>
@@ -662,13 +674,13 @@ export function ProfitLossAnalytics() {
             </h3>
           </div>
           <div className="overflow-x-auto max-h-80">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 uppercase text-[10px] font-bold sticky top-0">
+            <table className="treasury-table font-num">
+              <thead className="bg-slate-50 text-slate-500 uppercase text-[9.5px] sm:text-[10px] font-bold sticky top-0">
                 <tr>
-                  <th className="px-3 py-3">{mode === 'monthly' ? 'Tanggal' : 'Bulan'}</th>
-                  <th className="px-3 py-3 text-right">BRILink</th>
-                  <th className="px-3 py-3 text-right">Pulsa</th>
-                  <th className="px-3 py-3 text-right">Total Laba</th>
+                  <th className="px-2.5 sm:px-3 py-2.5">{mode === 'monthly' ? 'Tanggal' : 'Bulan'}</th>
+                  <th className="px-2.5 sm:px-3 py-2.5 text-right">BRILink</th>
+                  <th className="px-2.5 sm:px-3 py-2.5 text-right">Pulsa</th>
+                  <th className="px-2.5 sm:px-3 py-2.5 text-right">Total Laba</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -681,18 +693,18 @@ export function ProfitLossAnalytics() {
                 ) : (
                   [...analysis.activeBuckets].reverse().map((b) => (
                     <tr key={b.key} className="hover:bg-slate-50">
-                      <td className="px-3 py-2.5 font-semibold text-slate-800">
+                      <td className="px-2.5 sm:px-3 py-2.5 font-semibold text-slate-800">
                         {b.label}
                         <span className="block text-[10px] text-slate-400">{b.txCount} trx</span>
                       </td>
-                      <td className="px-3 py-2.5 text-right text-bri-blue font-semibold">
+                      <td className="px-2.5 sm:px-3 py-2.5 text-right text-bri-blue font-semibold">
                         {formatRp(b.profitBrilink)}
                       </td>
-                      <td className="px-3 py-2.5 text-right text-bri-orange font-semibold">
+                      <td className="px-2.5 sm:px-3 py-2.5 text-right text-bri-orange font-semibold">
                         {formatRp(b.profitPulsa)}
                       </td>
                       <td
-                        className={`px-3 py-2.5 text-right font-extrabold ${
+                        className={`px-2.5 sm:px-3 py-2.5 text-right font-extrabold ${
                           b.totalProfit >= 0 ? 'text-emerald-600' : 'text-red-600'
                         }`}
                       >

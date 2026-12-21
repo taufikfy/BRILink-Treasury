@@ -43,14 +43,14 @@ export function MutasiPage() {
           </span>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs font-num">
-            <thead className="bg-slate-50/90 text-slate-500 uppercase text-[10px] font-bold tracking-wider border-b border-slate-200/70">
+          <table className="treasury-table font-num">
+            <thead className="bg-slate-50/90 text-slate-500 uppercase text-[9.5px] sm:text-[10px] font-bold tracking-wider border-b border-slate-200/70">
               <tr>
-                <th className="px-3 py-3">Waktu</th>
-                <th className="px-3 py-3">Jenis Mutasi</th>
-                <th className="px-3 py-3">Cabang</th>
-                <th className="px-3 py-3 text-right">Nominal</th>
-                <th className="px-3 py-3">Keterangan</th>
+                <th className="px-2.5 sm:px-3 py-2.5">Waktu</th>
+                <th className="px-2.5 sm:px-3 py-2.5">Jenis Mutasi</th>
+                <th className="px-2.5 sm:px-3 py-2.5">Cabang</th>
+                <th className="px-2.5 sm:px-3 py-2.5 text-right">Nominal</th>
+                <th className="px-2.5 sm:px-3 py-2.5">Keterangan</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -63,15 +63,22 @@ export function MutasiPage() {
               ) : (
                 list.map((m) => (
                   <tr key={m.id} className="hover:bg-slate-50">
-                    <td className="px-3 py-3 font-bold text-slate-700">{m.waktu}</td>
-                    <td className="px-3 py-3 font-semibold text-bri-blue">
+                    <td className="px-2.5 sm:px-3 py-2.5 font-bold text-slate-700">{m.waktu}</td>
+                    <td className="px-2.5 sm:px-3 py-2.5 font-semibold text-bri-blue">
                       {MUTATION_LABELS[m.jenis]}
                     </td>
-                    <td className="px-3 py-3">{getBranchName(state.branches, m.branchId)}</td>
-                    <td className="px-3 py-3 text-right font-extrabold text-slate-900">
+                    <td className="px-2.5 sm:px-3 py-2.5">
+                      {getBranchName(state.branches, m.branchId)}
+                    </td>
+                    <td className="px-2.5 sm:px-3 py-2.5 text-right font-extrabold text-slate-900">
                       {formatRp(m.nominal)}
                     </td>
-                    <td className="px-3 py-3 text-slate-500">{m.keterangan || '-'}</td>
+                    <td
+                      title={m.keterangan || '-'}
+                      className="px-2.5 sm:px-3 py-2.5 text-slate-500 max-w-[160px] sm:max-w-[220px] truncate"
+                    >
+                      {m.keterangan || '-'}
+                    </td>
                   </tr>
                 ))
               )}

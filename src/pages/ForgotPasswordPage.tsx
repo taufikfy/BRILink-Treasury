@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowLeft, Landmark, Mail, MailCheck } from 'lucide-react';
+import { ArrowLeft, Mail, MailCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { BrandLogo } from '../components/layout/BrandLogo';
 import { useAuth } from '../context/AuthContext';
 
 export function ForgotPasswordPage() {
@@ -24,8 +25,8 @@ export function ForgotPasswordPage() {
     <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-bri-navy via-bri-dark to-bri-blue">
       <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 border border-slate-200/80 space-y-6">
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center w-13 h-13 rounded-2xl bg-gradient-to-br from-bri-navy to-bri-blue text-white shadow-lg">
-            <Landmark className="w-6 h-6 text-bri-orange" />
+          <div className="flex justify-center mb-1">
+            <BrandLogo size="md" theme="light" />
           </div>
           <h1 className="text-xl font-extrabold text-slate-900">Reset Password</h1>
           <p className="text-xs text-slate-500">
