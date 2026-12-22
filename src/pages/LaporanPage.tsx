@@ -7,11 +7,23 @@ import { exportTransactionsCSV, formatRp, getBranchName } from '../utils/format'
 type LaporanTab = 'harian' | 'labarugi';
 
 export function LaporanPage() {
-  const { state, showToast, ensureClosingsLoaded } = useAuth();
+  const { state, currentUser, showToast, ensureClosingsLoaded } = useAuth();
   const [activeTab, setActiveTab] = useState<LaporanTab>('labarugi');
   const [branchFilter, setBranchFilter] = useState('all');
   const [katFilter, setKatFilter] = useState('all');
   const [search, setSearch] = useState('');
+
+  const printedAt = useMemo(
+    () =>
+      new Date().toLocaleString('id-ID', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    []
+  );
 
   useEffect(() => {
     void ensureClosingsLoaded();
@@ -91,9 +103,11 @@ export function LaporanPage() {
       {activeTab === 'labarugi' ? (
         <ProfitLossAnalytics />
       ) : (
-        <div className="space-y-4 sm:space-y-5 font-num">
-          {/* Uniform Filter & Actions Card */}
-          <div className="treasury-card rounded-2xl p-4 space-y-2.5 no-print">
+        <div className="font-num">
+          {/* SCREEN VIEW */}
+          <div className="no-print space-y-4 sm:space-y-5">
+            {/* Uniform Filter & Actions Card */}
+            <div className="treasury-card rounded-2xl p-4 space-y-2.5">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-center">
               <div className="lg:col-span-5 grid grid-cols-2 gap-2">
                 <select
@@ -237,6 +251,135 @@ export function LaporanPage() {
                   )}
                 </tbody>
               </table>
+            </div>
+          </div>
+          </div>
+
+          {/* PRINT-ONLY VIEW (CLEAN A4 DAILY TRANSACTION TABLE REPORT) */}
+          <div className="print-only space-y-5 text-slate-900">
+            <div className="border-b-2 border-slate-900 pb-3 flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-widest text-slate-600">
+                  BRILink-Treasury — Sistem Manajemen Kas Multi-Cabang
+                </p>
+                <h1 className="text-lg font-extrabold uppercase tracking-tight mt-0.5">
+                  Laporan Rincian Transaksi Harian
+                </h1>
+                <p className="text-xs text-slate-700 mt-0.5">
+                  Tanggal Operasional: <strong>{state.tanggalOperasional}</strong> • Cabang:{' '}
+                  <strong>
+                    {branchFilter === 'all'
+                      ? 'Semua Cabang'
+                      : getBranchName(state.branches, branchFilter)}
+                  </strong>{' '}
+                  • Kategori:{' '}
+                  <strong>
+                    {katFilter === 'all'
+                      ? 'Semua'
+                      : katFilter === 'brilink'
+                        ? 'BRILink'
+                        : 'Pulsa/PPOB'}
+                  </strong>
+                </p>
+              </div>
+              <div className="text-right text-[11px] text-slate-600 shrink-0">
+                <p>Tanggal Cetak: {printedAt}</p>
+                <p>Dicetak oleh: {currentUser?.name ?? 'Owner'}</p>
+              </div>
+            </div>
+
+            <div className="print-avoid-break space-y-1.5">
+              <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-800">
+                I. Ringkasan Transaksi
+              </h2>
+              <table className="print-table">
+                <thead>
+                  <tr>
+                    <th className="text-center">Total Transaksi</th>
+                    <th className="text-right">Total Perputaran Nominal</th>
+                    <th className="text-right">Total Profit Bersih</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td className="text-center font-bold">{filtered.length}</td>
+                    <td className="text-right font-bold">{formatRp(totalOmzet)}</td>
+                    <td className="text-right font-extrabold">{formatRp(totalProfit)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div className="space-y-1.5">
+              <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-800">
+                II. Daftar Rincian Transaksi
+              </h2>
+              <table className="print-table">
+                <thead>
+                  <tr>
+                    <th className="text-center w-8">No</th>
+                    <th className="text-center w-14">Waktu</th>
+                    <th className="text-left">Cabang</th>
+                    <th className="text-left">Jenis</th>
+                    <th className="text-left">Nomor Tujuan &amp; Keterangan</th>
+                    <th className="text-right">Nominal</th>
+                    <th className="text-right">Profit Bersih</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="text-center text-slate-500 py-4">
+                        Tidak ada transaksi sesuai filter.
+                      </td>
+                    </tr>
+                  ) : (
+                    filtered.map((tx, idx) => {
+                      const nom = tx.kategori === 'brilink' ? (tx.nominal ?? 0) : (tx.jual ?? 0);
+                      const profit =
+                        tx.kategori === 'brilink'
+                          ? (tx.feeAgen ?? 0) - (tx.feeBrilink ?? 0)
+                          : (tx.jual ?? 0) - (tx.modal ?? 0);
+                      return (
+                        <tr key={tx.id}>
+                          <td className="text-center">{idx + 1}</td>
+                          <td className="text-center">{tx.waktu}</td>
+                          <td>{getBranchName(state.branches, tx.branchId)}</td>
+                          <td className="font-semibold">{tx.jenis}</td>
+                          <td>
+                            <span className="font-semibold">{tx.nomor}</span>
+                            {tx.keterangan ? ` — ${tx.keterangan}` : ''}
+                          </td>
+                          <td className="text-right">{formatRp(nom)}</td>
+                          <td className="text-right font-bold">{formatRp(profit)}</td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+                {filtered.length > 0 && (
+                  <tfoot>
+                    <tr>
+                      <td colSpan={5} className="text-left uppercase">
+                        Total ({filtered.length} Transaksi)
+                      </td>
+                      <td className="text-right">{formatRp(totalOmzet)}</td>
+                      <td className="text-right">{formatRp(totalProfit)}</td>
+                    </tr>
+                  </tfoot>
+                )}
+              </table>
+            </div>
+
+            <div className="print-avoid-break pt-6 flex justify-end">
+              <div className="w-56 text-center text-xs">
+                <p className="text-slate-600">Mengetahui,</p>
+                <p className="font-bold text-slate-900">Owner BRILink-Treasury</p>
+                <div className="h-16" />
+                <div className="border-t border-slate-800 pt-1 font-bold text-slate-900">
+                  {currentUser?.name ?? 'Owner'}
+                </div>
+              </div>
             </div>
           </div>
         </div>

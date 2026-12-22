@@ -57,7 +57,7 @@ interface BranchRankRow {
 }
 
 export function ProfitLossAnalytics() {
-  const { state, accounting, showToast, closingsLoading } = useAuth();
+  const { state, currentUser, accounting, showToast, closingsLoading } = useAuth();
 
   const currentYear = Number(state.tanggalOperasional.slice(0, 4)) || new Date().getFullYear();
   const currentMonth = Number(state.tanggalOperasional.slice(5, 7)) || new Date().getMonth() + 1;
@@ -335,14 +335,30 @@ export function ProfitLossAnalytics() {
     showToast('Laporan Laba/Rugi CSV berhasil diunduh!', 'success');
   };
 
+  const printedAt = useMemo(
+    () =>
+      new Date().toLocaleString('id-ID', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    []
+  );
+
   return (
-    <div className="space-y-4 sm:space-y-5 font-num">
-      {closingsLoading && (
-        <div className="treasury-card rounded-2xl px-4 py-2.5 flex items-center gap-2.5 text-xs font-semibold text-bri-blue bg-bri-light/60 border-blue-200 no-print">
-          <span className="w-2 h-2 rounded-full bg-bri-blue animate-pulse" />
-          <span>Menyinkronkan arsip tutup buku multi-cabang...</span>
-        </div>
-      )}
+    <div className="font-num">
+      {/* ============================================================ */}
+      {/* SCREEN VIEW (INTERACTIVE CARDS + CHART + TABLES)             */}
+      {/* ============================================================ */}
+      <div className="no-print space-y-4 sm:space-y-5">
+        {closingsLoading && (
+          <div className="treasury-card rounded-2xl px-4 py-2.5 flex items-center gap-2.5 text-xs font-semibold text-bri-blue bg-bri-light/60 border-blue-200">
+            <span className="w-2 h-2 rounded-full bg-bri-blue animate-pulse" />
+            <span>Menyinkronkan arsip tutup buku multi-cabang...</span>
+          </div>
+        )}
 
       {/* Uniform Structured Controls Bar */}
       <div className="treasury-card rounded-2xl p-4 space-y-2.5 no-print">
@@ -715,6 +731,192 @@ export function ProfitLossAnalytics() {
                 )}
               </tbody>
             </table>
+          </div>
+        </div>
+      </div>
+      </div>
+
+      {/* ============================================================ */}
+      {/* PRINT-ONLY VIEW (CLEAN A4 ACCOUNTING TABLE REPORT)           */}
+      {/* ============================================================ */}
+      <div className="print-only space-y-5 text-slate-900">
+        {/* Kop Laporan */}
+        <div className="border-b-2 border-slate-900 pb-3 flex items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-slate-600">
+              BRILink-Treasury — Sistem Manajemen Kas Multi-Cabang
+            </p>
+            <h1 className="text-lg font-extrabold uppercase tracking-tight mt-0.5">
+              Laporan Laba / Rugi {mode === 'monthly' ? 'Bulanan' : 'Tahunan'}
+            </h1>
+            <p className="text-xs text-slate-700 mt-0.5">
+              Periode: <strong>{periodTitle}</strong> • Cakupan:{' '}
+              {includeLiveToday
+                ? 'Arsip Tutup Buku + Transaksi Berjalan Hari Ini'
+                : 'Arsip Tutup Buku Saja'}
+            </p>
+          </div>
+          <div className="text-right text-[11px] text-slate-600 shrink-0">
+            <p>Tanggal Cetak: {printedAt}</p>
+            <p>Dicetak oleh: {currentUser?.name ?? 'Owner'}</p>
+          </div>
+        </div>
+
+        {/* I. Ringkasan Eksekutif */}
+        <div className="print-avoid-break space-y-1.5">
+          <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-800">
+            I. Ringkasan Kinerja Keuangan ({periodTitle})
+          </h2>
+          <table className="print-table">
+            <thead>
+              <tr>
+                <th className="text-center">Jml Transaksi</th>
+                <th className="text-right">Total Omzet</th>
+                <th className="text-right">Profit BRILink</th>
+                <th className="text-right">Profit Pulsa/PPOB</th>
+                <th className="text-right">Laba / Rugi Bersih</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td className="text-center font-bold">{analysis.txCount.toLocaleString('id-ID')}</td>
+                <td className="text-right font-bold">{formatRp(analysis.totalOmzet)}</td>
+                <td className="text-right font-semibold">{formatRp(analysis.profitBrilink)}</td>
+                <td className="text-right font-semibold">{formatRp(analysis.profitPulsa)}</td>
+                <td className="text-right font-extrabold">{formatRp(analysis.totalProfit)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        {/* II. Rekap Per Cabang */}
+        <div className="space-y-1.5">
+          <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-800">
+            II. Rekapitulasi Laba / Rugi Per Cabang
+          </h2>
+          <table className="print-table">
+            <thead>
+              <tr>
+                <th className="text-center w-8">No</th>
+                <th className="text-left">Nama Cabang</th>
+                <th className="text-center">Trx</th>
+                <th className="text-right">Omzet</th>
+                <th className="text-right">Profit BRILink</th>
+                <th className="text-right">Profit Pulsa</th>
+                <th className="text-right">Total Laba/Rugi</th>
+                <th className="text-right">Porsi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {analysis.branchRanking.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="text-center text-slate-500 py-4">
+                    Belum ada data cabang untuk periode ini.
+                  </td>
+                </tr>
+              ) : (
+                analysis.branchRanking.map((br, idx) => {
+                  const share =
+                    analysis.totalProfit > 0
+                      ? Math.round((br.totalProfit / analysis.totalProfit) * 100)
+                      : 0;
+                  return (
+                    <tr key={br.branchName}>
+                      <td className="text-center">{idx + 1}</td>
+                      <td className="font-semibold">{br.branchName}</td>
+                      <td className="text-center">{br.txCount}</td>
+                      <td className="text-right">{formatRp(br.omzet)}</td>
+                      <td className="text-right">{formatRp(br.profitBrilink)}</td>
+                      <td className="text-right">{formatRp(br.profitPulsa)}</td>
+                      <td className="text-right font-bold">{formatRp(br.totalProfit)}</td>
+                      <td className="text-right">{share}%</td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+            {analysis.branchRanking.length > 0 && (
+              <tfoot>
+                <tr>
+                  <td colSpan={2} className="text-left uppercase">
+                    Total Semua Cabang
+                  </td>
+                  <td className="text-center">{analysis.txCount}</td>
+                  <td className="text-right">{formatRp(analysis.totalOmzet)}</td>
+                  <td className="text-right">{formatRp(analysis.profitBrilink)}</td>
+                  <td className="text-right">{formatRp(analysis.profitPulsa)}</td>
+                  <td className="text-right">{formatRp(analysis.totalProfit)}</td>
+                  <td className="text-right">100%</td>
+                </tr>
+              </tfoot>
+            )}
+          </table>
+        </div>
+
+        {/* III. Rincian Harian / Bulanan */}
+        <div className="space-y-1.5">
+          <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-800">
+            III. Rincian Laba / Rugi {mode === 'monthly' ? 'Harian' : 'Bulanan'} ({periodTitle})
+          </h2>
+          <table className="print-table">
+            <thead>
+              <tr>
+                <th className="text-center w-8">No</th>
+                <th className="text-left">{mode === 'monthly' ? 'Tanggal' : 'Bulan'}</th>
+                <th className="text-center">Trx</th>
+                <th className="text-right">Omzet</th>
+                <th className="text-right">Profit BRILink</th>
+                <th className="text-right">Profit Pulsa</th>
+                <th className="text-right">Total Laba/Rugi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {analysis.activeBuckets.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="text-center text-slate-500 py-4">
+                    Belum ada rincian transaksi untuk periode ini.
+                  </td>
+                </tr>
+              ) : (
+                analysis.activeBuckets.map((b, idx) => (
+                  <tr key={b.key}>
+                    <td className="text-center">{idx + 1}</td>
+                    <td className="font-semibold">{b.label}</td>
+                    <td className="text-center">{b.txCount}</td>
+                    <td className="text-right">{formatRp(b.omzet)}</td>
+                    <td className="text-right">{formatRp(b.profitBrilink)}</td>
+                    <td className="text-right">{formatRp(b.profitPulsa)}</td>
+                    <td className="text-right font-bold">{formatRp(b.totalProfit)}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+            {analysis.activeBuckets.length > 0 && (
+              <tfoot>
+                <tr>
+                  <td colSpan={2} className="text-left uppercase">
+                    Total Periode ({periodTitle})
+                  </td>
+                  <td className="text-center">{analysis.txCount}</td>
+                  <td className="text-right">{formatRp(analysis.totalOmzet)}</td>
+                  <td className="text-right">{formatRp(analysis.profitBrilink)}</td>
+                  <td className="text-right">{formatRp(analysis.profitPulsa)}</td>
+                  <td className="text-right">{formatRp(analysis.totalProfit)}</td>
+                </tr>
+              </tfoot>
+            )}
+          </table>
+        </div>
+
+        {/* Pengesahan / Tanda Tangan */}
+        <div className="print-avoid-break pt-6 flex justify-end">
+          <div className="w-56 text-center text-xs">
+            <p className="text-slate-600">Mengetahui,</p>
+            <p className="font-bold text-slate-900">Owner BRILink-Treasury</p>
+            <div className="h-16" />
+            <div className="border-t border-slate-800 pt-1 font-bold text-slate-900">
+              {currentUser?.name ?? 'Owner'}
+            </div>
           </div>
         </div>
       </div>
