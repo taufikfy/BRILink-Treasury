@@ -74,32 +74,59 @@ export function ProfitLossAnalytics() {
     let totalOmzet = 0;
     let profitBrilink = 0;
     let profitPulsa = 0;
+    let profitSampingan = 0;
 
     const perBranch: Record<
       string,
-      { omzet: number; profitBrilink: number; profitPulsa: number; txCount: number }
+      {
+        omzet: number;
+        profitBrilink: number;
+        profitPulsa: number;
+        profitSampingan: number;
+        txCount: number;
+      }
     > = {};
 
     state.transactions.forEach((tx) => {
-      const nom = tx.kategori === 'brilink' ? (tx.nominal ?? 0) : (tx.jual ?? 0);
+      const nom =
+        tx.kategori === 'brilink'
+          ? (tx.nominal ?? 0)
+          : tx.kategori === 'pulsa'
+            ? (tx.jual ?? 0)
+            : (tx.feeAgen ?? tx.nominal ?? 0);
       const pBri = tx.kategori === 'brilink' ? (tx.feeAgen ?? 0) - (tx.feeBrilink ?? 0) : 0;
       const pPulsa = tx.kategori === 'pulsa' ? (tx.jual ?? 0) - (tx.modal ?? 0) : 0;
+      const pSamp = tx.kategori === 'sampingan' ? (tx.feeAgen ?? tx.nominal ?? 0) : 0;
 
       totalOmzet += nom;
       profitBrilink += pBri;
       profitPulsa += pPulsa;
+      profitSampingan += pSamp;
 
       if (!perBranch[tx.branchId]) {
-        perBranch[tx.branchId] = { omzet: 0, profitBrilink: 0, profitPulsa: 0, txCount: 0 };
+        perBranch[tx.branchId] = {
+          omzet: 0,
+          profitBrilink: 0,
+          profitPulsa: 0,
+          profitSampingan: 0,
+          txCount: 0,
+        };
       }
       perBranch[tx.branchId].omzet += nom;
       perBranch[tx.branchId].profitBrilink += pBri;
       perBranch[tx.branchId].profitPulsa += pPulsa;
+      perBranch[tx.branchId].profitSampingan += pSamp;
       perBranch[tx.branchId].txCount += 1;
     });
 
     const branches: DailyBranchClosing[] = state.branches.map((b) => {
-      const bt = perBranch[b.id] ?? { omzet: 0, profitBrilink: 0, profitPulsa: 0, txCount: 0 };
+      const bt = perBranch[b.id] ?? {
+        omzet: 0,
+        profitBrilink: 0,
+        profitPulsa: 0,
+        profitSampingan: 0,
+        txCount: 0,
+      };
       return {
         id: `live-${b.id}`,
         closingId: 'live-today',
@@ -107,10 +134,12 @@ export function ProfitLossAnalytics() {
         branchId: b.id,
         branchName: b.name,
         cashAkhir: accounting.branches[b.id]?.cashAkhir ?? b.cashAwal,
+        totalDigitalAkhir: accounting.branches[b.id]?.totalDigitalAkhir ?? 0,
         omzet: bt.omzet,
         profitBrilink: bt.profitBrilink,
         profitPulsa: bt.profitPulsa,
-        totalProfit: bt.profitBrilink + bt.profitPulsa,
+        profitSampingan: bt.profitSampingan,
+        totalProfit: bt.profitBrilink + bt.profitPulsa + bt.profitSampingan,
         txCount: bt.txCount,
       };
     });
@@ -119,12 +148,14 @@ export function ProfitLossAnalytics() {
       id: 'live-today',
       closingDate: state.tanggalOperasional,
       saldoAkhirPusat: accounting.saldoPusat,
-      totalCashCabang: accounting.totalCashAll,
+      totalDigitalAkhir: accounting.totalDigitalAll,
+      totalCashCabang: accounting.totalCashAll + accounting.totalCashDiLuarAll,
       totalSaldoAkhir: accounting.totalSaldoAkhir,
       totalOmzet,
       profitBrilink,
       profitPulsa,
-      totalProfit: profitBrilink + profitPulsa,
+      profitSampingan,
+      totalProfit: profitBrilink + profitPulsa + profitSampingan,
       txCount: state.transactions.length,
       branches,
     };

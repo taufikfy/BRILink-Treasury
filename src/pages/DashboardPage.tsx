@@ -6,6 +6,7 @@ import {
   Landmark,
   ShieldCheck,
   Sparkles,
+  Wallet,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { BranchTable } from '../components/dashboard/BranchTable';
@@ -64,14 +65,22 @@ export function DashboardPage() {
         )}
 
         <FormulaCard
-          saldoPusat={accounting.saldoPusat}
+          treasuryMode={accounting.treasuryMode}
+          saldoDigital={
+            accounting.treasuryMode === 'per_branch'
+              ? accounting.totalDigitalAll
+              : accounting.saldoPusat
+          }
           totalCashAll={accounting.totalCashAll}
+          totalCashDiLuarAll={accounting.totalCashDiLuarAll}
           totalSaldoAkhir={accounting.totalSaldoAkhir}
           totalProfitAll={accounting.totalProfitAll}
+          totalProfitSampingan={accounting.totalProfitSampingan}
         />
 
         <BranchTable
           branches={branchList}
+          treasuryMode={accounting.treasuryMode}
           selectedBranch={branchFilter}
           onSelectBranch={setBranchFilter}
         />
@@ -82,20 +91,21 @@ export function DashboardPage() {
   }
 
   const branch = currentUser?.branchId ? accounting.branches[currentUser.branchId] : undefined;
+  const isPerBranch = accounting.treasuryMode === 'per_branch';
   const net = branch ? branch.cashAkhir - branch.cashAwal : 0;
-  const pusatSafe = accounting.saldoPusat > 5000000;
+  const pusatSafe = (isPerBranch ? (branch?.totalDigitalAkhir ?? 0) : accounting.saldoPusat) > 3000000;
 
   return (
-    <section className="space-y-6">
-      <div className="relative overflow-hidden bg-gradient-to-br from-bri-navy via-bri-dark to-bri-blue rounded-3xl p-6 sm:p-7 text-white shadow-xl border border-white/10">
+    <section className="space-y-5 sm:space-y-6">
+      <div className="relative overflow-hidden bg-gradient-to-br from-bri-navy via-bri-dark to-bri-blue rounded-3xl p-5 sm:p-7 text-white shadow-xl border border-white/10">
         <div className="absolute inset-0 treasury-grid-bg opacity-40 pointer-events-none" />
         <div className="relative z-10">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-widest text-blue-200/80">
-                Posisi Laci Tunai Operasional
+                Posisi Kas &amp; Dompet Operasional
               </p>
-              <h2 className="text-2xl font-extrabold mt-0.5 tracking-tight">
+              <h2 className="text-xl sm:text-2xl font-extrabold mt-0.5 tracking-tight">
                 {branch?.name ?? '-'}
               </h2>
             </div>
@@ -104,17 +114,34 @@ export function DashboardPage() {
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6 font-num">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mt-5 font-num">
             <div className="p-4 rounded-2xl bg-white/[0.08] border border-white/15 backdrop-blur-xs">
-              <p className="text-[11px] text-blue-200 font-semibold">Cash Awal Hari Ini</p>
-              <p className="text-xl font-extrabold mt-1">{formatRp(branch?.cashAwal ?? 0)}</p>
+              <p className="text-[11px] text-blue-200 font-semibold">
+                {isPerBranch ? 'Total Saldo Digital' : 'Cash Awal Hari Ini'}
+              </p>
+              <p className="text-xl font-extrabold mt-1">
+                {formatRp(isPerBranch ? (branch?.totalDigitalAkhir ?? 0) : (branch?.cashAwal ?? 0))}
+              </p>
+              {isPerBranch && (
+                <p className="text-[10px] text-blue-200/80 mt-0.5">
+                  {branch?.wallets.length ?? 0} dompet aktif
+                </p>
+              )}
             </div>
             <div className="p-4 rounded-2xl bg-white/[0.08] border border-white/15 backdrop-blur-xs">
-              <p className="text-[11px] text-blue-200 font-semibold">Net Perubahan Cash</p>
-              <p className="text-xl font-extrabold mt-1">
-                {net >= 0 ? '+' : ''}
-                {formatRp(net)}
+              <p className="text-[11px] text-blue-200 font-semibold">
+                {isPerBranch ? 'Total Aset Loket' : 'Net Perubahan Cash'}
               </p>
+              <p className="text-xl font-extrabold mt-1">
+                {isPerBranch
+                  ? formatRp(branch?.totalAsetCabang ?? 0)
+                  : `${net >= 0 ? '+' : ''}${formatRp(net)}`}
+              </p>
+              {isPerBranch && (branch?.cashDiLuarAkhir ?? 0) > 0 && (
+                <p className="text-[10px] text-orange-200 mt-0.5">
+                  Termasuk di luar: {formatRp(branch?.cashDiLuarAkhir ?? 0)}
+                </p>
+              )}
             </div>
             <div className="p-4 rounded-2xl bg-gradient-to-br from-bri-orange to-[#FF8A3D] text-white shadow-lg shadow-orange-950/30">
               <p className="text-[11px] text-orange-100 font-bold uppercase tracking-wider">
@@ -126,8 +153,43 @@ export function DashboardPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 font-num">
-        <div className="treasury-card p-5 rounded-2xl flex items-center justify-between">
+      {/* Multi-Wallet Balances Grid for Branch Admin */}
+      {branch && branch.wallets.length > 0 && (
+        <div className="treasury-card rounded-2xl p-4 sm:p-5 space-y-3.5 font-num">
+          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-bri-light text-bri-blue flex items-center justify-center shrink-0">
+                <Wallet className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="font-extrabold text-[13px] sm:text-sm text-slate-900">
+                  Saldo Dompet Digital Loket
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Update otomatis dari setiap transaksi &amp; transfer dompet
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+            {branch.wallets.map((w) => (
+              <div
+                key={w.id}
+                className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1"
+              >
+                <p className="text-[10.5px] font-bold text-slate-500 truncate">{w.name}</p>
+                <p className="text-sm sm:text-base font-extrabold text-slate-900 truncate">
+                  {formatRp(w.saldoAkhir)}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 font-num">
+        <div className="treasury-card p-4 sm:p-5 rounded-2xl flex items-center justify-between">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Total Cash Masuk
@@ -141,7 +203,7 @@ export function DashboardPage() {
           </div>
         </div>
 
-        <div className="treasury-card p-5 rounded-2xl flex items-center justify-between">
+        <div className="treasury-card p-4 sm:p-5 rounded-2xl flex items-center justify-between">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Total Cash Keluar
@@ -155,22 +217,30 @@ export function DashboardPage() {
           </div>
         </div>
 
-        <div className="treasury-card p-5 rounded-2xl flex items-center justify-between">
+        <div className="treasury-card p-4 sm:p-5 rounded-2xl flex items-center justify-between">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Status Rekening Pusat
+              {isPerBranch ? 'Profit Loket Hari Ini' : 'Status Rekening Pusat'}
             </p>
             <p
-              className={`text-sm font-extrabold mt-1.5 ${
-                pusatSafe ? 'text-bri-blue' : 'text-red-600'
+              className={`text-lg font-extrabold mt-1 ${
+                isPerBranch
+                  ? 'text-bri-blue'
+                  : pusatSafe
+                    ? 'text-emerald-600'
+                    : 'text-bri-orange'
               }`}
             >
-              {pusatSafe ? 'Tersedia (Aman)' : 'Saldo Menipis — Info Owner'}
+              {isPerBranch
+                ? formatRp(branch?.profit ?? 0)
+                : pusatSafe
+                  ? 'Saldo Aman'
+                  : 'Perlu Setoran'}
             </p>
           </div>
           <div
             className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-              pusatSafe ? 'bg-bri-light text-bri-blue' : 'bg-red-50 text-red-600'
+              pusatSafe ? 'bg-emerald-50 text-emerald-600' : 'bg-orange-50 text-bri-orange'
             }`}
           >
             {pusatSafe ? <ShieldCheck className="w-5 h-5" /> : <Landmark className="w-5 h-5" />}
@@ -178,7 +248,9 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {branch && <CashDrawerCounter branches={[branch]} lockedBranchId={branch.id} />}
+      {branch && (
+        <CashDrawerCounter branches={[branch]} lockedBranchId={branch.id} />
+      )}
     </section>
   );
 }

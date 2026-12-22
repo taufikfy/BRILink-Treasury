@@ -1,19 +1,23 @@
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { Zap } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import type { BrilinkTransactionType } from '../../types/database';
 import {
-  calculateSuggestedBrilinkFees,
+  BRILINK_TX_TYPES,
   QUICK_BRILINK_NOMINALS,
+  calculateSuggestedBrilinkFees,
+  isTarikType,
+  suggestWalletForBrilinkType,
 } from '../../utils/feePresets';
 import { formatInputRp, formatRp, parseRp } from '../../utils/format';
 
 export function FormBrilink() {
-  const { state, currentUser, isOwner, addBrilinkTx, showToast } = useAuth();
+  const { state, accounting, currentUser, isOwner, addBrilinkTx, showToast } = useAuth();
 
   const [selectedBranchId, setSelectedBranchId] = useState(state.branches[0]?.id ?? '');
   const [nomor, setNomor] = useState('');
-  const [jenis, setJenis] = useState<BrilinkTransactionType>('Tarik Tunai');
+  const [jenis, setJenis] = useState<BrilinkTransactionType>('Tarik Kartu');
+  const [selectedWalletId, setSelectedWalletId] = useState<string>('');
   const [nominalText, setNominalText] = useState('');
   const [feeAgenText, setFeeAgenText] = useState('');
   const [feeBrilinkText, setFeeBrilinkText] = useState('');
@@ -25,6 +29,24 @@ export function FormBrilink() {
     : state.branches.some((b) => b.id === selectedBranchId)
       ? selectedBranchId
       : (state.branches[0]?.id ?? '');
+
+  const availableWallets = useMemo(
+    () =>
+      state.wallets.filter(
+        (w) => w.isActive && (w.branchId === effectiveBranchId || w.branchId === null)
+      ),
+    [state.wallets, effectiveBranchId]
+  );
+
+  const isPerBranch = state.treasuryMode === 'per_branch';
+
+  const effectiveWalletId = useMemo(() => {
+    if (!isPerBranch) return null;
+    if (selectedWalletId && availableWallets.some((w) => w.id === selectedWalletId)) {
+      return selectedWalletId;
+    }
+    return suggestWalletForBrilinkType(jenis, availableWallets);
+  }, [isPerBranch, selectedWalletId, availableWallets, jenis]);
 
   const applyAutoFees = (nom: number, txJenis: BrilinkTransactionType) => {
     if (!autoFee) return;
@@ -39,6 +61,15 @@ export function FormBrilink() {
     applyAutoFees(num, jenis);
   };
 
+  const handleMultiplyThousand = () => {
+    const num = parseRp(nominalText);
+    if (num > 0 && num < 100000) {
+      const next = num * 1000;
+      setNominalText(formatInputRp(next));
+      applyAutoFees(next, jenis);
+    }
+  };
+
   const handleQuickNominal = (amount: number) => {
     setNominalText(formatInputRp(amount));
     applyAutoFees(amount, jenis);
@@ -46,6 +77,10 @@ export function FormBrilink() {
 
   const handleJenisChange = (nextJenis: BrilinkTransactionType) => {
     setJenis(nextJenis);
+    if (isPerBranch) {
+      const suggested = suggestWalletForBrilinkType(nextJenis, availableWallets);
+      if (suggested) setSelectedWalletId(suggested);
+    }
     const num = parseRp(nominalText);
     if (num > 0) {
       applyAutoFees(num, nextJenis);
@@ -60,19 +95,29 @@ export function FormBrilink() {
   const nominalNum = parseRp(nominalText);
   const feeAgenNum = parseRp(feeAgenText);
   const feeBrilinkNum = parseRp(feeBrilinkText);
-  const estProfit = feeAgenNum - feeBrilinkNum;
+  const estProfit = (jenis === 'Fee BRILink' ? (feeAgenNum || nominalNum) : feeAgenNum) - feeBrilinkNum;
+  const isTarik = isTarikType(jenis);
   const cashSettlement =
-    jenis === 'Tarik Tunai' ? Math.max(0, nominalNum - feeAgenNum) : nominalNum + feeAgenNum;
+    jenis === 'Fee BRILink'
+      ? 0
+      : isTarik
+        ? Math.max(0, nominalNum - feeAgenNum)
+        : nominalNum + feeAgenNum;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (nominalNum <= 0) {
+    if (nominalNum <= 0 && jenis !== 'Fee BRILink') {
       showToast('Nominal harus lebih dari 0.', 'error');
+      return;
+    }
+    if (jenis === 'Fee BRILink' && feeAgenNum <= 0 && nominalNum <= 0) {
+      showToast('Isi nominal Fee BRILink terlebih dahulu.', 'error');
       return;
     }
 
     await addBrilinkTx({
       branchId: effectiveBranchId,
+      walletId: effectiveWalletId,
       jenis,
       nomor: nomor.trim(),
       nominal: nominalNum,
@@ -89,13 +134,17 @@ export function FormBrilink() {
   };
 
   return (
-    <div className="treasury-card rounded-2xl p-5 h-fit">
+    <div className="treasury-card rounded-2xl p-4 sm:p-5 h-fit">
       <div className="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
         <div>
           <h3 className="font-extrabold text-sm text-slate-900">Input Transaksi BRILink</h3>
-          <p className="text-[11px] text-slate-500">Saldo pusat &amp; laci otomatis sinkron</p>
+          <p className="text-[11px] text-slate-500">
+            {isPerBranch
+              ? 'Saldo dompet loket & laci cash otomatis sinkron'
+              : 'Saldo rekening pusat & laci otomatis sinkron'}
+          </p>
         </div>
-        <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-bri-blue bg-bri-light px-2.5 py-1 rounded-full cursor-pointer select-none border border-blue-200/70">
+        <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-bri-blue bg-bri-light px-2.5 py-1 rounded-full cursor-pointer select-none border border-blue-200/70 shrink-0">
           <input
             type="checkbox"
             checked={autoFee}
@@ -104,8 +153,8 @@ export function FormBrilink() {
               setAutoFee(checked);
               if (checked && nominalNum > 0) {
                 const est = calculateSuggestedBrilinkFees(nominalNum, jenis);
-                setFeeAgenText(formatInputRp(est.feeAgen));
-                setFeeBrilinkText(formatInputRp(est.feeBrilink));
+                setFeeAgenText(est.feeAgen ? formatInputRp(est.feeAgen) : '');
+                setFeeBrilinkText(est.feeBrilink ? formatInputRp(est.feeBrilink) : '');
               }
             }}
             className="accent-bri-blue rounded"
@@ -116,140 +165,173 @@ export function FormBrilink() {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-3.5">
-        <div>
-          <label className="block text-xs font-bold text-slate-700 mb-1">Cabang</label>
-          <select
-            value={effectiveBranchId}
-            onChange={(e) => setSelectedBranchId(e.target.value)}
-            disabled={!isOwner}
-            className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs bg-white disabled:bg-slate-100 disabled:text-slate-600"
-          >
-            {state.branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Loket / Cabang</label>
+            <select
+              value={effectiveBranchId}
+              onChange={(e) => {
+                setSelectedBranchId(e.target.value);
+                setSelectedWalletId('');
+              }}
+              disabled={!isOwner}
+              className="w-full h-10 px-3 rounded-xl border border-slate-300 text-xs font-semibold bg-white disabled:bg-slate-100 disabled:text-slate-600"
+            >
+              {state.branches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Jenis Transaksi</label>
+            <select
+              value={jenis}
+              onChange={(e) => handleJenisChange(e.target.value as BrilinkTransactionType)}
+              className="w-full h-10 px-3 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
+            >
+              {BRILINK_TX_TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
-        <div>
-          <label className="block text-xs font-bold text-slate-700 mb-1">Jenis Transaksi</label>
-          <select
-            value={jenis}
-            onChange={(e) => handleJenisChange(e.target.value as BrilinkTransactionType)}
-            className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs bg-white"
-          >
-            <option value="Tarik Tunai">Tarik Tunai</option>
-            <option value="TF. Bank">TF. Bank</option>
-            <option value="TP. E-Wallet">TP. E-Wallet</option>
-            <option value="Transaksi Lainnya">Transaksi Lainnya</option>
-          </select>
-        </div>
+        {/* Wallet Selector (Active in Per-Branch Mode) */}
+        {isPerBranch && availableWallets.length > 0 && (
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">
+              Sumber / Tujuan Dompet
+            </label>
+            <select
+              value={effectiveWalletId ?? ''}
+              onChange={(e) => setSelectedWalletId(e.target.value)}
+              className="w-full h-10 px-3 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
+            >
+              {availableWallets.map((w) => {
+                const liveBal = accounting.wallets[w.id]?.saldoAkhir ?? w.saldoAwal;
+                return (
+                  <option key={w.id} value={w.id}>
+                    {w.name} ({formatRp(liveBal)})
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+        )}
 
         <div>
-          <label className="block text-xs font-bold text-slate-700 mb-1">
-            Nomor Rekening / Tujuan
-          </label>
-          <input
-            type="text"
-            required
-            value={nomor}
-            onChange={(e) => setNomor(e.target.value)}
-            placeholder="Contoh: 0123-01-009911-50-2"
-            className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs"
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <label className="block text-xs font-bold text-slate-700">Jumlah Transaksi (Rp)</label>
+          <div className="flex items-center justify-between mb-1">
+            <label className="block text-xs font-bold text-slate-700">Nominal (Rp)</label>
+            <button
+              type="button"
+              onClick={handleMultiplyThousand}
+              title="Kalikan input dengan 1.000 (contoh: 295 → 295.000)"
+              className="px-2 py-0.5 rounded-md bg-bri-light hover:bg-blue-100 text-bri-blue text-[10px] font-extrabold cursor-pointer"
+            >
+              ×1.000
+            </button>
+          </div>
           <input
             type="text"
             inputMode="numeric"
-            required
+            required={jenis !== 'Fee BRILink'}
             value={nominalText}
             onChange={(e) => handleNominalChange(e.target.value)}
-            placeholder="0"
-            className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold"
+            placeholder="Ketik misal 295 lalu tap ×1.000"
+            className="w-full h-10 px-3 rounded-xl border border-slate-300 text-xs font-extrabold font-num focus:ring-2 focus:ring-bri-blue outline-none"
           />
-          <div className="flex flex-wrap gap-1.5 pt-0.5">
-            {QUICK_BRILINK_NOMINALS.map((q) => (
+          <div className="flex flex-wrap gap-1.5 mt-2">
+            {QUICK_BRILINK_NOMINALS.map((preset) => (
               <button
-                key={q.value}
+                key={preset.value}
                 type="button"
-                onClick={() => handleQuickNominal(q.value)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
-                  nominalNum === q.value
-                    ? 'bg-bri-blue text-white border-bri-blue'
-                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-bri-blue hover:text-bri-blue'
-                }`}
+                onClick={() => handleQuickNominal(preset.value)}
+                className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-bri-light hover:text-bri-blue text-slate-700 text-[11px] font-bold transition-colors cursor-pointer"
               >
-                {q.label}
+                {preset.label}
               </button>
             ))}
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2.5">
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Fee Agen (Rp)</label>
+            <label className="block text-xs font-bold text-emerald-700 mb-1">Fee Agen (Rp)</label>
             <input
               type="text"
               inputMode="numeric"
-              required
               value={feeAgenText}
               onChange={(e) => handleCurrencyChange(setFeeAgenText)(e.target.value)}
               placeholder="5.000"
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs"
+              className="w-full h-10 px-3 rounded-xl border border-emerald-300 text-xs font-bold font-num focus:ring-2 focus:ring-emerald-500 outline-none"
             />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Fee BRILink (Rp)</label>
+            <label className="block text-xs font-bold text-red-600 mb-1">Minus Bank (Rp)</label>
             <input
               type="text"
               inputMode="numeric"
-              required
               value={feeBrilinkText}
               onChange={(e) => handleCurrencyChange(setFeeBrilinkText)(e.target.value)}
-              placeholder="3.000"
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs"
+              placeholder="0"
+              className="w-full h-10 px-3 rounded-xl border border-red-200 text-xs font-bold font-num focus:ring-2 focus:ring-red-400 outline-none"
             />
           </div>
         </div>
 
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">
+              No. Rekening / HP <span className="font-normal text-slate-400">(opsional)</span>
+            </label>
+            <input
+              type="text"
+              value={nomor}
+              onChange={(e) => setNomor(e.target.value)}
+              placeholder="Boleh dikosongkan"
+              className="w-full h-10 px-3 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-bri-blue outline-none"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Keterangan</label>
+            <input
+              type="text"
+              value={keterangan}
+              onChange={(e) => setKeterangan(e.target.value)}
+              placeholder="Opsional..."
+              className="w-full h-10 px-3 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-bri-blue outline-none"
+            />
+          </div>
+        </div>
+
+        {/* Live Settlement & Profit Preview */}
         {nominalNum > 0 && (
-          <div className="p-3.5 rounded-xl bg-[#F4F8FD] border border-blue-200/80 border-l-4 border-l-bri-blue text-[11px] font-num space-y-1.5">
+          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-num space-y-1">
+            {jenis !== 'Fee BRILink' && (
+              <div className="flex justify-between">
+                <span className="text-slate-500">
+                  {isTarik ? 'Uang diserahkan ke nasabah:' : 'Total bayar dari nasabah:'}
+                </span>
+                <strong className="text-slate-900">{formatRp(cashSettlement)}</strong>
+              </div>
+            )}
             <div className="flex justify-between">
-              <span className="text-slate-600 font-medium">
-                {jenis === 'Tarik Tunai'
-                  ? 'Serahkan tunai ke nasabah:'
-                  : 'Terima tunai dari nasabah:'}
-              </span>
-              <strong className="text-slate-900 text-xs">{formatRp(cashSettlement)}</strong>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-600 font-medium">Estimasi Laba Bersih:</span>
+              <span className="text-slate-500">Estimasi Laba Bersih:</span>
               <strong className={estProfit >= 0 ? 'text-emerald-600' : 'text-red-600'}>
-                {estProfit >= 0 ? '+' : ''}
                 {formatRp(estProfit)}
               </strong>
             </div>
           </div>
         )}
 
-        <div>
-          <label className="block text-xs font-bold text-slate-700 mb-1">Keterangan</label>
-          <input
-            type="text"
-            value={keterangan}
-            onChange={(e) => setKeterangan(e.target.value)}
-            placeholder="Catatan opsional / nama nasabah"
-            className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs"
-          />
-        </div>
-
         <button
           type="submit"
-          className="w-full py-3 rounded-xl bg-gradient-to-r from-bri-navy to-bri-blue hover:opacity-95 text-white font-bold text-xs shadow-md shadow-bri-blue/20 transition-all cursor-pointer"
+          className="w-full h-10 rounded-xl bg-gradient-to-r from-bri-navy to-bri-dark hover:opacity-95 text-white font-bold text-xs shadow-sm transition-all cursor-pointer"
         >
           Simpan Transaksi BRILink
         </button>

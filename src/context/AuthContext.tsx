@@ -13,10 +13,12 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
   closeOperationalDayRpc,
   createAdminUserEdge,
-  createBranchDb,
+  createBranchWithWalletsRpc,
+  createWalletDb,
   deleteAdminUserEdge,
   deleteBranchDb,
   deleteTransactionRpc,
+  deleteWalletDb,
   fetchClosingArchives,
   fetchOperationalState,
   fetchUserProfile,
@@ -24,7 +26,10 @@ import {
   recordBrilinkTxRpc,
   recordCashMutationRpc,
   recordPulsaTxRpc,
+  recordSideIncomeTxRpc,
+  setTreasuryModeRpc,
   subscribeToRealtimeChanges,
+  updateBranchConfigDb,
   updateOpeningBalancesRpc,
   verifyTransactionDb,
   type RealtimeStatus,
@@ -38,18 +43,22 @@ import type {
   MutationType,
   PulsaTransactionType,
   ToastItem,
+  TreasuryMode,
+  WalletType,
 } from '../types/database';
 import { getCurrentTimeHHMM, getTodayISO } from '../utils/format';
 
-const STORAGE_KEY = 'brilink_multibranch_ai_v3';
+const STORAGE_KEY = 'brilink_multibranch_ai_v4';
 const SESSION_KEY = 'brilink_multibranch_session_v3';
 
 function createEmptyLiveState(): AppState {
   return {
+    treasuryMode: 'per_branch',
     tanggalOperasional: getTodayISO(),
     saldoAwalPusat: 0,
     verifiedTxIds: [],
     branches: [],
+    wallets: [],
     users: [],
     transactions: [],
     mutations: [],
@@ -60,13 +69,52 @@ function createEmptyLiveState(): AppState {
 function createInitialDummyState(): AppState {
   const today = getTodayISO();
   return {
+    treasuryMode: 'per_branch',
     tanggalOperasional: today,
     saldoAwalPusat: 42000000,
     verifiedTxIds: [],
     branches: [
-      { id: 'cab-1', name: 'Cabang Utama', cashAwal: 9000000 },
-      { id: 'cab-2', name: 'Cabang Pasar', cashAwal: 4500000 },
-      { id: 'cab-3', name: 'Cabang Terminal', cashAwal: 13500000 },
+      {
+        id: 'cab-1',
+        name: 'Loket 1 Pasar - Pagelaran',
+        cashAwal: 9000000,
+        cashDiLuarAwal: 0,
+        modalAwal: 22500000,
+        hasEdc: true,
+        sideFeeTypes: ['Warung', 'Parfum'],
+      },
+      {
+        id: 'cab-2',
+        name: 'Loket 2 Bama - Labuan',
+        cashAwal: 4500000,
+        cashDiLuarAwal: 1000000,
+        modalAwal: 15000000,
+        hasEdc: true,
+        sideFeeTypes: ['Lampu', 'Parfum'],
+      },
+      {
+        id: 'cab-3',
+        name: 'Loket 3 Kp. Sawah',
+        cashAwal: 13500000,
+        cashDiLuarAwal: 0,
+        modalAwal: 20500000,
+        hasEdc: false,
+        sideFeeTypes: ['Warung', 'Parfum'],
+      },
+    ],
+    wallets: [
+      { id: 'w-1-edc', branchId: 'cab-1', name: 'EDC BRILink', walletType: 'edc', saldoAwal: 6000000, sortOrder: 1, isActive: true },
+      { id: 'w-1-brimo', branchId: 'cab-1', name: 'BRImo', walletType: 'mbanking', saldoAwal: 3500000, sortOrder: 2, isActive: true },
+      { id: 'w-1-dana', branchId: 'cab-1', name: 'DANA', walletType: 'ewallet', saldoAwal: 2000000, sortOrder: 3, isActive: true },
+      { id: 'w-1-sea', branchId: 'cab-1', name: 'SeaBank', walletType: 'mbanking', saldoAwal: 1500000, sortOrder: 4, isActive: true },
+      { id: 'w-1-ppob', branchId: 'cab-1', name: 'Istana Payment', walletType: 'ppob', saldoAwal: 500000, sortOrder: 5, isActive: true },
+      { id: 'w-2-edc', branchId: 'cab-2', name: 'EDC BRILink', walletType: 'edc', saldoAwal: 4500000, sortOrder: 1, isActive: true },
+      { id: 'w-2-brimo', branchId: 'cab-2', name: 'BRImo', walletType: 'mbanking', saldoAwal: 2500000, sortOrder: 2, isActive: true },
+      { id: 'w-2-dana', branchId: 'cab-2', name: 'DANA', walletType: 'ewallet', saldoAwal: 1500000, sortOrder: 3, isActive: true },
+      { id: 'w-2-sea', branchId: 'cab-2', name: 'SeaBank', walletType: 'mbanking', saldoAwal: 1000000, sortOrder: 4, isActive: true },
+      { id: 'w-3-brimo', branchId: 'cab-3', name: 'BRImo', walletType: 'mbanking', saldoAwal: 4000000, sortOrder: 1, isActive: true },
+      { id: 'w-3-dana', branchId: 'cab-3', name: 'DANA', walletType: 'ewallet', saldoAwal: 2000000, sortOrder: 2, isActive: true },
+      { id: 'w-3-ppob', branchId: 'cab-3', name: 'Istana Payment', walletType: 'ppob', saldoAwal: 1000000, sortOrder: 3, isActive: true },
     ],
     users: [
       {
@@ -223,6 +271,8 @@ function loadDemoState(): AppState {
     const parsed = JSON.parse(raw) as AppState;
     return {
       ...parsed,
+      treasuryMode: parsed.treasuryMode ?? 'per_branch',
+      wallets: parsed.wallets ?? [],
       verifiedTxIds: parsed.verifiedTxIds ?? [],
       mutations: parsed.mutations ?? [],
       closings: parsed.closings ?? [],
@@ -275,6 +325,7 @@ interface AuthContextValue {
   updatePassword: (newPassword: string) => Promise<boolean>;
   addBrilinkTx: (payload: {
     branchId: string;
+    walletId?: string | null;
     jenis: BrilinkTransactionType;
     nomor: string;
     nominal: number;
@@ -284,10 +335,17 @@ interface AuthContextValue {
   }) => Promise<void>;
   addPulsaTx: (payload: {
     branchId: string;
+    walletId?: string | null;
     jenis: PulsaTransactionType;
     nomor: string;
     modal: number;
     jual: number;
+    keterangan: string;
+  }) => Promise<void>;
+  addSideIncomeTx: (payload: {
+    branchId: string;
+    jenis: string;
+    feeAmount: number;
     keterangan: string;
   }) => Promise<void>;
   addMutation: (payload: {
@@ -295,17 +353,38 @@ interface AuthContextValue {
     branchId: string | null;
     nominal: number;
     keterangan: string;
+    fromWalletId?: string | null;
+    toWalletId?: string | null;
   }) => Promise<void>;
   deleteTransaction: (txId: string) => Promise<void>;
   verifyAnomaly: (txId: string) => Promise<void>;
   updateOpeningBalances: (
     saldoAwalPusat: number,
-    branchCashMap: Record<string, number>
+    branchCashMap: Record<string, number>,
+    walletBalancesMap?: Record<string, number>,
+    branchCashDiLuarMap?: Record<string, number>,
+    branchModalAwalMap?: Record<string, number>
   ) => Promise<void>;
   runClosing: () => Promise<void>;
+  setTreasuryMode: (mode: TreasuryMode) => Promise<void>;
   resetDemoData: () => void;
-  addBranch: (name: string, cashAwal: number) => Promise<void>;
+  addBranch: (
+    name: string,
+    cashAwal: number,
+    options?: { hasEdc?: boolean; sideFeeTypes?: string[] }
+  ) => Promise<void>;
+  updateBranchConfig: (
+    branchId: string,
+    payload: { hasEdc?: boolean; sideFeeTypes?: string[] }
+  ) => Promise<void>;
   deleteBranch: (branchId: string) => Promise<void>;
+  addWallet: (payload: {
+    branchId: string | null;
+    name: string;
+    walletType: WalletType;
+    saldoAwal: number;
+  }) => Promise<void>;
+  deleteWallet: (walletId: string) => Promise<void>;
   addUser: (payload: {
     name: string;
     username: string;
@@ -395,10 +474,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const op = await fetchOperationalState();
         setState((prev) => ({
           ...prev,
+          treasuryMode: op.treasuryMode,
           tanggalOperasional: op.tanggalOperasional,
           saldoAwalPusat: op.saldoAwalPusat,
           verifiedTxIds: op.verifiedTxIds,
           branches: op.branches,
+          wallets: op.wallets,
           transactions: op.transactions,
           mutations: op.mutations,
         }));
@@ -724,6 +805,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const addBrilinkTx = useCallback(
     async (payload: {
       branchId: string;
+      walletId?: string | null;
       jenis: BrilinkTransactionType;
       nomor: string;
       nominal: number;
@@ -741,6 +823,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await recordBrilinkTxRpc({
             branchId: effectiveBranchId,
             userId: currentUser.id,
+            walletId: payload.walletId ?? null,
             jenis: payload.jenis,
             nomor: payload.nomor,
             nominal: payload.nominal,
@@ -749,7 +832,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             keterangan: payload.keterangan,
           });
           await loadOperationalState();
-          showToast('Transaksi BRILink tersimpan & tersinkron ke pusat!', 'success');
+          showToast('Transaksi BRILink tersimpan & saldo tersinkron!', 'success');
         } catch (err) {
           showToast(err instanceof Error ? err.message : 'Gagal menyimpan transaksi.', 'error');
         }
@@ -764,6 +847,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             tanggal: prev.tanggalOperasional,
             waktu: getCurrentTimeHHMM(),
             branchId: effectiveBranchId,
+            walletId: payload.walletId ?? null,
             user: currentUser.name,
             kategori: 'brilink',
             jenis: payload.jenis,
@@ -784,6 +868,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const addPulsaTx = useCallback(
     async (payload: {
       branchId: string;
+      walletId?: string | null;
       jenis: PulsaTransactionType;
       nomor: string;
       modal: number;
@@ -800,6 +885,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await recordPulsaTxRpc({
             branchId: effectiveBranchId,
             userId: currentUser.id,
+            walletId: payload.walletId ?? null,
             jenis: payload.jenis,
             nomor: payload.nomor,
             modal: payload.modal,
@@ -807,7 +893,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             keterangan: payload.keterangan,
           });
           await loadOperationalState();
-          showToast('Transaksi Pulsa/PPOB tersimpan & tersinkron ke pusat!', 'success');
+          showToast('Transaksi Pulsa/PPOB tersimpan & saldo tersinkron!', 'success');
         } catch (err) {
           showToast(err instanceof Error ? err.message : 'Gagal menyimpan transaksi.', 'error');
         }
@@ -822,6 +908,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             tanggal: prev.tanggalOperasional,
             waktu: getCurrentTimeHHMM(),
             branchId: effectiveBranchId,
+            walletId: payload.walletId ?? null,
             user: currentUser.name,
             kategori: 'pulsa',
             jenis: payload.jenis,
@@ -838,12 +925,67 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [currentUser, isOwner, loadOperationalState, showToast]
   );
 
+  const addSideIncomeTx = useCallback(
+    async (payload: {
+      branchId: string;
+      jenis: string;
+      feeAmount: number;
+      keterangan: string;
+    }) => {
+      if (!currentUser) return;
+      const effectiveBranchId = isOwner
+        ? payload.branchId
+        : (currentUser.branchId ?? payload.branchId);
+
+      if (isSupabaseConfigured && currentUser.id) {
+        try {
+          await recordSideIncomeTxRpc({
+            branchId: effectiveBranchId,
+            jenis: payload.jenis,
+            feeAmount: payload.feeAmount,
+            keterangan: payload.keterangan,
+          });
+          await loadOperationalState();
+          showToast(`Fee ${payload.jenis} berhasil dicatat!`, 'success');
+        } catch (err) {
+          showToast(err instanceof Error ? err.message : 'Gagal menyimpan fee sampingan.', 'error');
+        }
+        return;
+      }
+
+      setState((prev) => ({
+        ...prev,
+        transactions: [
+          {
+            id: `SP-${Date.now().toString().slice(-5)}`,
+            tanggal: prev.tanggalOperasional,
+            waktu: getCurrentTimeHHMM(),
+            branchId: effectiveBranchId,
+            user: currentUser.name,
+            kategori: 'sampingan',
+            jenis: payload.jenis,
+            nomor: '',
+            nominal: payload.feeAmount,
+            feeAgen: payload.feeAmount,
+            feeBrilink: 0,
+            keterangan: payload.keterangan,
+          },
+          ...prev.transactions,
+        ],
+      }));
+      showToast(`Fee ${payload.jenis} berhasil dicatat!`, 'success');
+    },
+    [currentUser, isOwner, loadOperationalState, showToast]
+  );
+
   const addMutation = useCallback(
     async (payload: {
       jenis: MutationType;
       branchId: string | null;
       nominal: number;
       keterangan: string;
+      fromWalletId?: string | null;
+      toWalletId?: string | null;
     }) => {
       if (!currentUser) return;
       if (payload.jenis === 'suntik_pusat' && !isOwner) {
@@ -852,7 +994,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       const effectiveBranchId =
-        payload.jenis === 'suntik_pusat'
+        payload.jenis === 'suntik_pusat' && !payload.branchId
           ? null
           : isOwner
             ? payload.branchId
@@ -866,9 +1008,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             jenis: payload.jenis,
             nominal: payload.nominal,
             keterangan: payload.keterangan,
+            fromWalletId: payload.fromWalletId ?? null,
+            toWalletId: payload.toWalletId ?? null,
           });
           await loadOperationalState();
-          showToast('Mutasi kas tersimpan & tersinkron ke pusat!', 'success');
+          showToast('Mutasi kas/dompet tersimpan & tersinkron!', 'success');
         } catch (err) {
           showToast(err instanceof Error ? err.message : 'Gagal mencatat mutasi kas.', 'error');
         }
@@ -884,6 +1028,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             waktu: getCurrentTimeHHMM(),
             jenis: payload.jenis,
             branchId: effectiveBranchId,
+            fromWalletId: payload.fromWalletId ?? null,
+            toWalletId: payload.toWalletId ?? null,
             nominal: payload.nominal,
             keterangan: payload.keterangan,
             user: currentUser.name,
@@ -944,12 +1090,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const updateOpeningBalances = useCallback(
-    async (saldoAwalPusat: number, branchCashMap: Record<string, number>) => {
+    async (
+      saldoAwalPusat: number,
+      branchCashMap: Record<string, number>,
+      walletBalancesMap: Record<string, number> = {},
+      branchCashDiLuarMap: Record<string, number> = {},
+      branchModalAwalMap: Record<string, number> = {}
+    ) => {
       if (isSupabaseConfigured) {
         try {
-          await updateOpeningBalancesRpc(saldoAwalPusat, branchCashMap);
+          await updateOpeningBalancesRpc(
+            saldoAwalPusat,
+            branchCashMap,
+            walletBalancesMap,
+            branchCashDiLuarMap,
+            branchModalAwalMap
+          );
           await loadOperationalState();
-          showToast('Saldo awal berhasil diperbarui di Supabase!', 'success');
+          showToast('Saldo awal & dompet berhasil diperbarui di Supabase!', 'success');
         } catch (err) {
           showToast(err instanceof Error ? err.message : 'Gagal memperbarui saldo awal.', 'error');
         }
@@ -962,6 +1120,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         branches: prev.branches.map((b) => ({
           ...b,
           cashAwal: branchCashMap[b.id] ?? b.cashAwal,
+          cashDiLuarAwal: branchCashDiLuarMap[b.id] ?? b.cashDiLuarAwal,
+          modalAwal: branchModalAwalMap[b.id] ?? b.modalAwal,
+        })),
+        wallets: prev.wallets.map((w) => ({
+          ...w,
+          saldoAwal: walletBalancesMap[w.id] ?? w.saldoAwal,
         })),
       }));
       showToast('Saldo awal berhasil diperbarui!', 'success');
@@ -985,28 +1149,49 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       let totalOmzet = 0;
       let profitBrilink = 0;
       let profitPulsa = 0;
+      let profitSampingan = 0;
 
       const branchTotals: Record<
         string,
-        { omzet: number; profitBrilink: number; profitPulsa: number; txCount: number }
+        {
+          omzet: number;
+          profitBrilink: number;
+          profitPulsa: number;
+          profitSampingan: number;
+          txCount: number;
+        }
       > = {};
 
       prev.transactions.forEach((tx) => {
-        const nom = tx.kategori === 'brilink' ? (tx.nominal ?? 0) : (tx.jual ?? 0);
+        const nom =
+          tx.kategori === 'brilink'
+            ? (tx.nominal ?? 0)
+            : tx.kategori === 'pulsa'
+              ? (tx.jual ?? 0)
+              : (tx.feeAgen ?? tx.nominal ?? 0);
         const pBri =
           tx.kategori === 'brilink' ? (tx.feeAgen ?? 0) - (tx.feeBrilink ?? 0) : 0;
         const pPulsa = tx.kategori === 'pulsa' ? (tx.jual ?? 0) - (tx.modal ?? 0) : 0;
+        const pSamp = tx.kategori === 'sampingan' ? (tx.feeAgen ?? tx.nominal ?? 0) : 0;
 
         totalOmzet += nom;
         profitBrilink += pBri;
         profitPulsa += pPulsa;
+        profitSampingan += pSamp;
 
         if (!branchTotals[tx.branchId]) {
-          branchTotals[tx.branchId] = { omzet: 0, profitBrilink: 0, profitPulsa: 0, txCount: 0 };
+          branchTotals[tx.branchId] = {
+            omzet: 0,
+            profitBrilink: 0,
+            profitPulsa: 0,
+            profitSampingan: 0,
+            txCount: 0,
+          };
         }
         branchTotals[tx.branchId].omzet += nom;
         branchTotals[tx.branchId].profitBrilink += pBri;
         branchTotals[tx.branchId].profitPulsa += pPulsa;
+        branchTotals[tx.branchId].profitSampingan += pSamp;
         branchTotals[tx.branchId].txCount += 1;
       });
 
@@ -1015,31 +1200,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         id: closingId,
         closingDate: prev.tanggalOperasional,
         saldoAkhirPusat: accounting.saldoPusat,
-        totalCashCabang: accounting.totalCashAll,
+        totalDigitalAkhir: accounting.totalDigitalAll,
+        totalCashCabang: accounting.totalCashAll + accounting.totalCashDiLuarAll,
         totalSaldoAkhir: accounting.totalSaldoAkhir,
         totalOmzet,
         profitBrilink,
         profitPulsa,
-        totalProfit: profitBrilink + profitPulsa,
+        profitSampingan,
+        totalProfit: profitBrilink + profitPulsa + profitSampingan,
         txCount: prev.transactions.length,
         branches: prev.branches.map((b) => {
           const bt = branchTotals[b.id] ?? {
             omzet: 0,
             profitBrilink: 0,
             profitPulsa: 0,
+            profitSampingan: 0,
             txCount: 0,
           };
+          const bs = accounting.branches[b.id];
           return {
             id: `${closingId}-${b.id}`,
             closingId,
             closingDate: prev.tanggalOperasional,
             branchId: b.id,
             branchName: b.name,
-            cashAkhir: accounting.branches[b.id]?.cashAkhir ?? b.cashAwal,
+            cashAkhir: (bs?.cashAkhir ?? b.cashAwal) + (bs?.cashDiLuarAkhir ?? b.cashDiLuarAwal),
+            totalDigitalAkhir: bs?.totalDigitalAkhir ?? 0,
             omzet: bt.omzet,
             profitBrilink: bt.profitBrilink,
             profitPulsa: bt.profitPulsa,
-            totalProfit: bt.profitBrilink + bt.profitPulsa,
+            profitSampingan: bt.profitSampingan,
+            totalProfit: bt.profitBrilink + bt.profitPulsa + bt.profitSampingan,
             txCount: bt.txCount,
           };
         }),
@@ -1048,10 +1239,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return {
         ...prev,
         saldoAwalPusat: accounting.saldoPusat,
-        branches: prev.branches.map((b) => ({
-          ...b,
-          cashAwal: accounting.branches[b.id]?.cashAkhir ?? b.cashAwal,
+        wallets: prev.wallets.map((w) => ({
+          ...w,
+          saldoAwal: accounting.wallets[w.id]?.saldoAkhir ?? w.saldoAwal,
         })),
+        branches: prev.branches.map((b) => {
+          const bs = accounting.branches[b.id];
+          return {
+            ...b,
+            cashAwal: bs?.cashAkhir ?? b.cashAwal,
+            cashDiLuarAwal: bs?.cashDiLuarAkhir ?? b.cashDiLuarAwal,
+            modalAwal: bs?.totalAsetCabang ?? b.modalAwal,
+          };
+        }),
         transactions: [],
         mutations: [],
         verifiedTxIds: [],
@@ -1062,6 +1262,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     showToast('Tutup buku selesai! Laporan harian diarsipkan & saldo awal ditetapkan.', 'success');
   }, [accounting, loadOperationalState, ensureClosingsLoaded, showToast]);
 
+  const setTreasuryMode = useCallback(
+    async (mode: TreasuryMode) => {
+      if (!isOwner) return;
+      if (isSupabaseConfigured) {
+        try {
+          await setTreasuryModeRpc(mode);
+          await loadOperationalState();
+          showToast(
+            mode === 'per_branch'
+              ? 'Mode Treasury: Per Loket (Multi-Dompet Terpisah) aktif!'
+              : 'Mode Treasury: 1 Rekening Sharing Pusat aktif!',
+            'success'
+          );
+        } catch (err) {
+          showToast(err instanceof Error ? err.message : 'Gagal mengubah mode treasury.', 'error');
+        }
+        return;
+      }
+
+      setState((prev) => ({ ...prev, treasuryMode: mode }));
+      showToast(
+        mode === 'per_branch'
+          ? 'Mode Treasury: Per Loket (Terpisah) aktif!'
+          : 'Mode Treasury: 1 Rekening Sharing Pusat aktif!',
+        'success'
+      );
+    },
+    [isOwner, loadOperationalState, showToast]
+  );
+
   const resetDemoData = useCallback(() => {
     if (isSupabaseConfigured) return;
     const fresh = createInitialDummyState();
@@ -1070,31 +1300,92 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [showToast]);
 
   const addBranch = useCallback(
-    async (name: string, cashAwal: number) => {
+    async (
+      name: string,
+      cashAwal: number,
+      options?: { hasEdc?: boolean; sideFeeTypes?: string[] }
+    ) => {
       const trimmed = name.trim();
       if (!trimmed) return;
+      const hasEdc = options?.hasEdc ?? true;
+      const sideFeeTypes = options?.sideFeeTypes ?? ['Warung', 'Parfum'];
 
       if (isSupabaseConfigured) {
         try {
-          await createBranchDb(trimmed, cashAwal);
+          await createBranchWithWalletsRpc({
+            name: trimmed,
+            cashAwal,
+            hasEdc,
+            sideFeeTypes,
+          });
           await loadOperationalState();
-          showToast(`Cabang "${trimmed}" berhasil ditambahkan!`, 'success');
+          showToast(`Cabang "${trimmed}" + dompet default berhasil ditambahkan!`, 'success');
         } catch (err) {
           showToast(err instanceof Error ? err.message : 'Gagal menambah cabang.', 'error');
         }
         return;
       }
 
+      const branchId = `cab-${Date.now().toString().slice(-4)}`;
+      const defaultWallets = [
+        ...(hasEdc
+          ? [{ id: `w-${branchId}-edc`, branchId, name: 'EDC BRILink', walletType: 'edc' as const, saldoAwal: 0, sortOrder: 1, isActive: true }]
+          : []),
+        { id: `w-${branchId}-brimo`, branchId, name: 'BRImo', walletType: 'mbanking' as const, saldoAwal: 0, sortOrder: 2, isActive: true },
+        { id: `w-${branchId}-dana`, branchId, name: 'DANA', walletType: 'ewallet' as const, saldoAwal: 0, sortOrder: 3, isActive: true },
+        { id: `w-${branchId}-sea`, branchId, name: 'SeaBank', walletType: 'mbanking' as const, saldoAwal: 0, sortOrder: 4, isActive: true },
+        { id: `w-${branchId}-ppob`, branchId, name: 'Istana Payment', walletType: 'ppob' as const, saldoAwal: 0, sortOrder: 5, isActive: true },
+      ];
       setState((prev) => ({
         ...prev,
         branches: [
           ...prev.branches,
-          { id: `cab-${Date.now().toString().slice(-4)}`, name: trimmed, cashAwal },
+          {
+            id: branchId,
+            name: trimmed,
+            cashAwal,
+            cashDiLuarAwal: 0,
+            modalAwal: cashAwal,
+            hasEdc,
+            sideFeeTypes,
+          },
         ],
+        wallets: [...prev.wallets, ...defaultWallets],
       }));
       showToast(`Cabang "${trimmed}" berhasil ditambahkan!`, 'success');
     },
     [loadOperationalState, showToast]
+  );
+
+  const updateBranchConfig = useCallback(
+    async (branchId: string, payload: { hasEdc?: boolean; sideFeeTypes?: string[] }) => {
+      if (!isOwner) return;
+      if (isSupabaseConfigured) {
+        try {
+          await updateBranchConfigDb(branchId, payload);
+          await loadOperationalState();
+          showToast('Pengaturan loket diperbarui.', 'success');
+        } catch (err) {
+          showToast(err instanceof Error ? err.message : 'Gagal memperbarui loket.', 'error');
+        }
+        return;
+      }
+
+      setState((prev) => ({
+        ...prev,
+        branches: prev.branches.map((b) =>
+          b.id === branchId
+            ? {
+                ...b,
+                hasEdc: payload.hasEdc ?? b.hasEdc,
+                sideFeeTypes: payload.sideFeeTypes ?? b.sideFeeTypes,
+              }
+            : b
+        ),
+      }));
+      showToast('Pengaturan loket diperbarui.', 'success');
+    },
+    [isOwner, loadOperationalState, showToast]
   );
 
   const deleteBranch = useCallback(
@@ -1115,11 +1406,74 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return {
           ...prev,
           branches: prev.branches.filter((b) => b.id !== branchId),
+          wallets: prev.wallets.filter((w) => w.branchId !== branchId),
         };
       });
       showToast('Cabang dihapus.', 'info');
     },
     [loadOperationalState, showToast]
+  );
+
+  const addWallet = useCallback(
+    async (payload: {
+      branchId: string | null;
+      name: string;
+      walletType: WalletType;
+      saldoAwal: number;
+    }) => {
+      if (!isOwner || !payload.name.trim()) return;
+      if (isSupabaseConfigured) {
+        try {
+          await createWalletDb(payload);
+          await loadOperationalState();
+          showToast(`Dompet "${payload.name.trim()}" berhasil ditambahkan!`, 'success');
+        } catch (err) {
+          showToast(err instanceof Error ? err.message : 'Gagal menambah dompet.', 'error');
+        }
+        return;
+      }
+
+      setState((prev) => ({
+        ...prev,
+        wallets: [
+          ...prev.wallets,
+          {
+            id: `w-${Date.now().toString().slice(-5)}`,
+            branchId: payload.branchId,
+            name: payload.name.trim(),
+            walletType: payload.walletType,
+            saldoAwal: payload.saldoAwal,
+            sortOrder: prev.wallets.length + 1,
+            isActive: true,
+          },
+        ],
+      }));
+      showToast(`Dompet "${payload.name.trim()}" berhasil ditambahkan!`, 'success');
+    },
+    [isOwner, loadOperationalState, showToast]
+  );
+
+  const deleteWallet = useCallback(
+    async (walletId: string) => {
+      if (!isOwner) return;
+      if (isSupabaseConfigured) {
+        try {
+          await deleteWalletDb(walletId);
+          await loadOperationalState();
+          showToast('Dompet dinonaktifkan.', 'info');
+        } catch (err) {
+          showToast(err instanceof Error ? err.message : 'Gagal menghapus dompet.', 'error');
+        }
+        return;
+      }
+
+      setState((prev) => ({
+        ...prev,
+        wallets: prev.wallets.filter((w) => w.id !== walletId),
+      }));
+      showToast('Dompet dihapus.', 'info');
+    },
+    [isOwner, loadOperationalState, showToast]
   );
 
   const addUser = useCallback(
@@ -1225,14 +1579,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         updatePassword,
         addBrilinkTx,
         addPulsaTx,
+        addSideIncomeTx,
         addMutation,
         deleteTransaction,
         verifyAnomaly,
         updateOpeningBalances,
         runClosing,
+        setTreasuryMode,
         resetDemoData,
         addBranch,
+        updateBranchConfig,
         deleteBranch,
+        addWallet,
+        deleteWallet,
         addUser,
         deleteUser,
       }}

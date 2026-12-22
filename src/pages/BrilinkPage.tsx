@@ -1,7 +1,8 @@
 import { Printer } from 'lucide-react';
 import { FormBrilink } from '../components/transactions/FormBrilink';
 import { useAuth } from '../context/AuthContext';
-import { formatRp, getBranchName, printThermalReceipt } from '../utils/format';
+import { isTarikType } from '../utils/feePresets';
+import { formatRp, getBranchName, getWalletName, printThermalReceipt } from '../utils/format';
 
 export function BrilinkPage() {
   const { state, currentUser, isOwner, openConfirm, deleteTransaction } = useAuth();
@@ -16,7 +17,7 @@ export function BrilinkPage() {
     <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <FormBrilink />
 
-      <div className="lg:col-span-2 treasury-card rounded-2xl overflow-hidden">
+      <div className="lg:col-span-2 treasury-card rounded-2xl overflow-hidden h-fit">
         <div className="p-4 sm:px-5 border-b border-slate-100 flex items-center justify-between">
           <div>
             <h3 className="font-extrabold text-sm text-slate-900">Riwayat Transaksi BRILink</h3>
@@ -30,10 +31,10 @@ export function BrilinkPage() {
           <table className="treasury-table font-num">
             <thead className="bg-slate-50/90 text-slate-500 uppercase text-[9.5px] sm:text-[10px] font-bold tracking-wider border-b border-slate-200/70">
               <tr>
-                <th className="px-2.5 sm:px-3 py-2.5">Waktu / Cabang</th>
-                <th className="px-2.5 sm:px-3 py-2.5">Jenis &amp; Nomor</th>
+                <th className="px-2.5 sm:px-3 py-2.5">Waktu / Loket</th>
+                <th className="px-2.5 sm:px-3 py-2.5">Jenis &amp; Dompet</th>
                 <th className="px-2.5 sm:px-3 py-2.5 text-right">Nominal</th>
-                <th className="px-2.5 sm:px-3 py-2.5 text-right">Fee Agen / BRI</th>
+                <th className="px-2.5 sm:px-3 py-2.5 text-right">Fee / Minus Bank</th>
                 <th className="px-2.5 sm:px-3 py-2.5 text-center">Aksi</th>
               </tr>
             </thead>
@@ -47,6 +48,7 @@ export function BrilinkPage() {
               ) : (
                 list.map((tx) => {
                   const branchName = getBranchName(state.branches, tx.branchId);
+                  const walletLabel = tx.walletId ? getWalletName(state.wallets, tx.walletId) : null;
                   return (
                     <tr key={tx.id} className="hover:bg-slate-50">
                       <td className="px-2.5 sm:px-3 py-2.5">
@@ -54,16 +56,25 @@ export function BrilinkPage() {
                         <p className="text-[10px] text-slate-500">{branchName}</p>
                       </td>
                       <td className="px-2.5 sm:px-3 py-2.5">
-                        <span
-                          className={`inline-block px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10px] font-bold ${
-                            tx.jenis === 'Tarik Tunai'
-                              ? 'bg-orange-100 text-bri-orange'
-                              : 'bg-bri-light text-bri-blue'
-                          }`}
-                        >
-                          {tx.jenis}
-                        </span>
-                        <p className="font-semibold text-slate-700 mt-0.5">{tx.nomor}</p>
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`inline-block px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10px] font-bold ${
+                              isTarikType(tx.jenis)
+                                ? 'bg-orange-100 text-bri-orange'
+                                : 'bg-bri-light text-bri-blue'
+                            }`}
+                          >
+                            {tx.jenis}
+                          </span>
+                          {walletLabel && (
+                            <span className="text-[9.5px] font-semibold text-slate-400">
+                              • {walletLabel}
+                            </span>
+                          )}
+                        </div>
+                        {tx.nomor && (
+                          <p className="font-semibold text-slate-700 mt-0.5">{tx.nomor}</p>
+                        )}
                         <p
                           title={tx.keterangan || '-'}
                           className="text-[10px] text-slate-400 max-w-[150px] sm:max-w-[200px] truncate"
@@ -76,7 +87,9 @@ export function BrilinkPage() {
                       </td>
                       <td className="px-2.5 sm:px-3 py-2.5 text-right">
                         <p className="text-emerald-600 font-bold">+{formatRp(tx.feeAgen)}</p>
-                        <p className="text-[10px] text-red-500">-{formatRp(tx.feeBrilink)}</p>
+                        {(tx.feeBrilink ?? 0) > 0 && (
+                          <p className="text-[10px] text-red-500">-{formatRp(tx.feeBrilink)}</p>
+                        )}
                       </td>
                       <td className="px-2.5 sm:px-3 py-2.5 text-center">
                         <div className="inline-flex items-center gap-1.5">

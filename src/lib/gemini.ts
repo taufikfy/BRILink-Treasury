@@ -39,11 +39,15 @@ export function buildLiveContextJSON(
     .slice(0, 12);
 
   return JSON.stringify({
+    modeTreasury: state.treasuryMode,
     tanggalOperasional: state.tanggalOperasional,
     saldoRekeningPusat: accounting.saldoPusat,
+    totalSaldoDigitalSemuaLoket: accounting.totalDigitalAll,
     totalCashSemuaCabang: accounting.totalCashAll,
+    totalCashDiLuar: accounting.totalCashDiLuarAll,
     totalSaldoAkhir: accounting.totalSaldoAkhir,
     totalProfitHariIni: accounting.totalProfitAll,
+    profitSampinganHariIni: accounting.totalProfitSampingan,
     rekapCabang: Object.values(accounting.branches),
     jumlahTransaksiHariIni: state.transactions.length,
     rekapBulananArsipTutupBuku: rekapBulananArsip,
@@ -52,7 +56,12 @@ export function buildLiveContextJSON(
       cabang: getBranchName(state.branches, f.tx.branchId),
       waktu: f.tx.waktu,
       jenis: f.tx.jenis,
-      nominal: f.tx.kategori === 'brilink' ? f.tx.nominal ?? 0 : f.tx.jual ?? 0,
+      nominal:
+        f.tx.kategori === 'brilink'
+          ? (f.tx.nominal ?? 0)
+          : f.tx.kategori === 'pulsa'
+            ? (f.tx.jual ?? 0)
+            : (f.tx.feeAgen ?? f.tx.nominal ?? 0),
       risiko: f.risk,
       alasan: f.reasons,
     })),

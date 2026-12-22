@@ -1,13 +1,19 @@
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import type { PulsaTransactionType } from '../../types/database';
-import { QUICK_PULSA_PRESETS, type PulsaQuickPreset } from '../../utils/feePresets';
+import {
+  PULSA_TX_TYPES,
+  QUICK_PULSA_PRESETS,
+  suggestWalletForPulsa,
+  type PulsaQuickPreset,
+} from '../../utils/feePresets';
 import { formatInputRp, formatRp, parseRp } from '../../utils/format';
 
 export function FormPulsa() {
-  const { state, currentUser, isOwner, addPulsaTx, showToast } = useAuth();
+  const { state, accounting, currentUser, isOwner, addPulsaTx, showToast } = useAuth();
 
   const [selectedBranchId, setSelectedBranchId] = useState(state.branches[0]?.id ?? '');
+  const [selectedWalletId, setSelectedWalletId] = useState<string>('');
   const [jenis, setJenis] = useState<PulsaTransactionType>('Pulsa');
   const [nomor, setNomor] = useState('');
   const [modalText, setModalText] = useState('');
@@ -19,6 +25,23 @@ export function FormPulsa() {
     : state.branches.some((b) => b.id === selectedBranchId)
       ? selectedBranchId
       : (state.branches[0]?.id ?? '');
+
+  const availableWallets = useMemo(
+    () =>
+      state.wallets.filter(
+        (w) => w.isActive && (w.branchId === effectiveBranchId || w.branchId === null)
+      ),
+    [state.wallets, effectiveBranchId]
+  );
+
+  const isPerBranch = state.treasuryMode === 'per_branch';
+  const effectiveWalletId = useMemo(() => {
+    if (!isPerBranch) return null;
+    if (selectedWalletId && availableWallets.some((w) => w.id === selectedWalletId)) {
+      return selectedWalletId;
+    }
+    return suggestWalletForPulsa(availableWallets);
+  }, [isPerBranch, selectedWalletId, availableWallets]);
 
   const handleCurrencyChange = (setter: (v: string) => void) => (val: string) => {
     const num = parseRp(val);
@@ -45,6 +68,7 @@ export function FormPulsa() {
 
     await addPulsaTx({
       branchId: effectiveBranchId,
+      walletId: effectiveWalletId,
       jenis,
       nomor: nomor.trim(),
       modal: modalNum,
@@ -59,10 +83,12 @@ export function FormPulsa() {
   };
 
   return (
-    <div className="treasury-card rounded-2xl p-5 h-fit">
+    <div className="treasury-card rounded-2xl p-4 sm:p-5 h-fit">
       <div className="mb-4 pb-3 border-b border-slate-100">
-        <h3 className="font-extrabold text-sm text-slate-900">Input Pulsa / Data / Token</h3>
-        <p className="text-[11px] text-slate-500">Modal potong rekening pusat, jual masuk laci</p>
+        <h3 className="font-extrabold text-sm text-slate-900">Input Pulsa / Data / PPOB</h3>
+        <p className="text-[11px] text-slate-500">
+          Modal potong dompet PPOB/pusat, pembayaran masuk laci cash
+        </p>
       </div>
 
       {/* Quick Presets */}
@@ -85,51 +111,76 @@ export function FormPulsa() {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-3.5">
-        <div>
-          <label className="block text-xs font-bold text-slate-700 mb-1">Cabang</label>
-          <select
-            value={effectiveBranchId}
-            onChange={(e) => setSelectedBranchId(e.target.value)}
-            disabled={!isOwner}
-            className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs bg-white disabled:bg-slate-100 disabled:text-slate-600"
-          >
-            {state.branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Loket / Cabang</label>
+            <select
+              value={effectiveBranchId}
+              onChange={(e) => {
+                setSelectedBranchId(e.target.value);
+                setSelectedWalletId('');
+              }}
+              disabled={!isOwner}
+              className="w-full h-10 px-3 rounded-xl border border-slate-300 text-xs font-semibold bg-white disabled:bg-slate-100 disabled:text-slate-600"
+            >
+              {state.branches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Jenis Produk</label>
+            <select
+              value={jenis}
+              onChange={(e) => setJenis(e.target.value as PulsaTransactionType)}
+              className="w-full h-10 px-3 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
+            >
+              {PULSA_TX_TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
-        <div>
-          <label className="block text-xs font-bold text-slate-700 mb-1">Jenis Produk</label>
-          <select
-            value={jenis}
-            onChange={(e) => setJenis(e.target.value as PulsaTransactionType)}
-            className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs bg-white"
-          >
-            <option value="Pulsa">Pulsa</option>
-            <option value="Data">Paket Data</option>
-            <option value="Token / Tagihan">Token / Tagihan</option>
-            <option value="Transaksi Lainnya">Transaksi Lainnya</option>
-          </select>
-        </div>
+        {isPerBranch && availableWallets.length > 0 && (
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Dompet Sumber Modal</label>
+            <select
+              value={effectiveWalletId ?? ''}
+              onChange={(e) => setSelectedWalletId(e.target.value)}
+              className="w-full h-10 px-3 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
+            >
+              {availableWallets.map((w) => {
+                const liveBal = accounting.wallets[w.id]?.saldoAkhir ?? w.saldoAwal;
+                return (
+                  <option key={w.id} value={w.id}>
+                    {w.name} ({formatRp(liveBal)})
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+        )}
 
         <div>
           <label className="block text-xs font-bold text-slate-700 mb-1">
-            Nomor HP / ID Pelanggan
+            Nomor HP / ID Pelanggan <span className="font-normal text-slate-400">(opsional)</span>
           </label>
           <input
             type="text"
-            required
             value={nomor}
             onChange={(e) => setNomor(e.target.value)}
-            placeholder="0812xxx / ID PLN"
-            className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs"
+            placeholder="08xx / ID PLN (boleh kosong)"
+            className="w-full h-10 px-3 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-bri-blue outline-none"
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2.5">
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">Harga Modal (Rp)</label>
             <input
@@ -138,33 +189,23 @@ export function FormPulsa() {
               required
               value={modalText}
               onChange={(e) => handleCurrencyChange(setModalText)(e.target.value)}
-              placeholder="50.500"
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs"
+              placeholder="20.500"
+              className="w-full h-10 px-3 rounded-xl border border-slate-300 text-xs font-bold font-num focus:ring-2 focus:ring-bri-blue outline-none"
             />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Harga Jual (Rp)</label>
+            <label className="block text-xs font-bold text-emerald-700 mb-1">Harga Jual (Rp)</label>
             <input
               type="text"
               inputMode="numeric"
               required
               value={jualText}
               onChange={(e) => handleCurrencyChange(setJualText)(e.target.value)}
-              placeholder="53.000"
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold"
+              placeholder="23.000"
+              className="w-full h-10 px-3 rounded-xl border border-emerald-300 text-xs font-bold font-num focus:ring-2 focus:ring-emerald-500 outline-none"
             />
           </div>
         </div>
-
-        {jualNum > 0 && (
-          <div className="p-3 rounded-xl bg-orange-50/70 border border-orange-200/80 border-l-4 border-l-bri-orange flex items-center justify-between text-[11px] font-num">
-            <span className="text-slate-600 font-medium">Estimasi Laba:</span>
-            <strong className={estLaba >= 0 ? 'text-emerald-600 text-xs' : 'text-red-600 text-xs'}>
-              {estLaba >= 0 ? '+' : ''}
-              {formatRp(estLaba)}
-            </strong>
-          </div>
-        )}
 
         <div>
           <label className="block text-xs font-bold text-slate-700 mb-1">Keterangan</label>
@@ -172,16 +213,25 @@ export function FormPulsa() {
             type="text"
             value={keterangan}
             onChange={(e) => setKeterangan(e.target.value)}
-            placeholder="Contoh: Token PLN 50rb"
-            className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs"
+            placeholder="Contoh: Token PLN 20rb / Paket Data"
+            className="w-full h-10 px-3 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-bri-blue outline-none"
           />
         </div>
 
+        {jualNum > 0 && (
+          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-num flex justify-between">
+            <span className="text-slate-500">Estimasi Laba Bersih:</span>
+            <strong className={estLaba >= 0 ? 'text-emerald-600' : 'text-red-600'}>
+              {formatRp(estLaba)}
+            </strong>
+          </div>
+        )}
+
         <button
           type="submit"
-          className="w-full py-3 rounded-xl bg-gradient-to-r from-bri-orange to-[#FF8A3D] hover:opacity-95 text-white font-bold text-xs shadow-md shadow-orange-500/20 transition-all cursor-pointer"
+          className="w-full h-10 rounded-xl bg-gradient-to-r from-bri-orange to-[#FF8A3D] hover:opacity-95 text-white font-bold text-xs shadow-sm transition-all cursor-pointer"
         >
-          Simpan Transaksi Pulsa/PPOB
+          Simpan Transaksi Pulsa / PPOB
         </button>
       </form>
     </div>

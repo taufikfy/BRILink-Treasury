@@ -1,4 +1,5 @@
-import type { Branch, Transaction } from '../types/database';
+import type { Branch, Transaction, Wallet } from '../types/database';
+import { isTarikType } from './feePresets';
 
 export function getTodayISO(): string {
   const d = new Date();
@@ -32,6 +33,12 @@ export function getBranchName(branches: Branch[], branchId: string | null): stri
   return found ? found.name : 'Pusat';
 }
 
+export function getWalletName(wallets: Wallet[], walletId?: string | null): string {
+  if (!walletId) return 'Rekening Pusat';
+  const found = wallets.find((w) => w.id === walletId);
+  return found ? found.name : 'Dompet';
+}
+
 export function exportTransactionsCSV(
   transactions: Transaction[],
   branches: Branch[],
@@ -51,11 +58,18 @@ export function exportTransactionsCSV(
   ];
 
   const rows = transactions.map((tx) => {
-    const nom = tx.kategori === 'brilink' ? tx.nominal ?? 0 : tx.jual ?? 0;
+    const nom =
+      tx.kategori === 'brilink'
+        ? (tx.nominal ?? 0)
+        : tx.kategori === 'pulsa'
+          ? (tx.jual ?? 0)
+          : (tx.feeAgen ?? tx.nominal ?? 0);
     const profit =
       tx.kategori === 'brilink'
         ? (tx.feeAgen ?? 0) - (tx.feeBrilink ?? 0)
-        : (tx.jual ?? 0) - (tx.modal ?? 0);
+        : tx.kategori === 'pulsa'
+          ? (tx.jual ?? 0) - (tx.modal ?? 0)
+          : (tx.feeAgen ?? 0);
     return [
       tx.id,
       tx.tanggal,
@@ -63,7 +77,7 @@ export function exportTransactionsCSV(
       `"${getBranchName(branches, tx.branchId).replace(/"/g, '""')}"`,
       tx.kategori,
       `"${tx.jenis.replace(/"/g, '""')}"`,
-      `"${tx.nomor.replace(/"/g, '""')}"`,
+      `"${(tx.nomor || '-').replace(/"/g, '""')}"`,
       nom,
       profit,
       `"${(tx.keterangan || '').replace(/"/g, '""')}"`,
@@ -81,11 +95,16 @@ export function exportTransactionsCSV(
 }
 
 export function printThermalReceipt(tx: Transaction, branchName: string): void {
-  const nom = tx.kategori === 'brilink' ? tx.nominal ?? 0 : tx.jual ?? 0;
-  const adminFee = tx.kategori === 'brilink' ? tx.feeAgen ?? 0 : 0;
+  const nom =
+    tx.kategori === 'brilink'
+      ? (tx.nominal ?? 0)
+      : tx.kategori === 'pulsa'
+        ? (tx.jual ?? 0)
+        : (tx.feeAgen ?? tx.nominal ?? 0);
+  const adminFee = tx.kategori === 'brilink' ? (tx.feeAgen ?? 0) : 0;
   const totalBayar =
     tx.kategori === 'brilink'
-      ? tx.jenis === 'Tarik Tunai'
+      ? isTarikType(tx.jenis)
         ? Math.max(0, nom - adminFee)
         : nom + adminFee
       : nom;
@@ -114,7 +133,7 @@ export function printThermalReceipt(tx: Transaction, branchName: string): void {
       <div class="line"></div>
       <div class="row"><span>ID Trx</span><span>${tx.id}</span></div>
       <div class="row"><span>Jenis</span><span>${tx.jenis}</span></div>
-      <div class="row"><span>Tujuan</span><span>${tx.nomor}</span></div>
+      ${tx.nomor ? `<div class="row"><span>Tujuan</span><span>${tx.nomor}</span></div>` : ''}
       <div class="row"><span>Nominal</span><span>${formatRp(nom)}</span></div>
       ${tx.kategori === 'brilink' ? `<div class="row"><span>Biaya Admin</span><span>${formatRp(adminFee)}</span></div>` : ''}
       <div class="line"></div>

@@ -24,17 +24,19 @@ export function LiquidityPanel({ onPrefillMutasi }: LiquidityPanelProps) {
     null
   );
 
+  const isPerBranch = accounting.treasuryMode === 'per_branch';
+  const digitalBalance = isPerBranch ? accounting.totalDigitalAll : accounting.saldoPusat;
   const targetPusat = 30000000;
-  const pct = Math.min(100, Math.max(0, Math.round((accounting.saldoPusat / targetPusat) * 100)));
+  const pct = Math.min(100, Math.max(0, Math.round((digitalBalance / targetPusat) * 100)));
 
   const statusMeta =
-    accounting.saldoPusat >= 20000000
+    digitalBalance >= 20000000
       ? {
           label: 'Aman',
           badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
           bar: 'bg-emerald-500',
         }
-      : accounting.saldoPusat >= 10000000
+      : digitalBalance >= 10000000
         ? {
             label: 'Waspada',
             badge: 'bg-orange-50 text-bri-orange border-orange-200',
@@ -68,7 +70,7 @@ export function LiquidityPanel({ onPrefillMutasi }: LiquidityPanelProps) {
             </div>
             <div className="min-w-0">
               <h3 className="font-extrabold text-[13px] sm:text-sm text-slate-900 leading-snug">
-                Kesehatan Saldo Rekening Pusat
+                {isPerBranch ? 'Kesehatan Saldo Digital Semua Loket' : 'Kesehatan Saldo Rekening Pusat'}
               </h3>
               <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
                 Target cadangan aman: Rp 30.000.000
@@ -85,7 +87,7 @@ export function LiquidityPanel({ onPrefillMutasi }: LiquidityPanelProps) {
         <div className="space-y-2">
           <div className="flex items-baseline justify-between gap-2">
             <span className="text-xl sm:text-2xl font-extrabold text-bri-blue">
-              {formatRp(accounting.saldoPusat)}
+              {formatRp(digitalBalance)}
             </span>
             <span className="text-[11px] font-bold text-slate-500">{pct}% dari target</span>
           </div>

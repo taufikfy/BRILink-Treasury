@@ -45,11 +45,18 @@ export function LaporanPage() {
     let omzet = 0;
     let profit = 0;
     list.forEach((tx) => {
-      const nom = tx.kategori === 'brilink' ? (tx.nominal ?? 0) : (tx.jual ?? 0);
+      const nom =
+        tx.kategori === 'brilink'
+          ? (tx.nominal ?? 0)
+          : tx.kategori === 'pulsa'
+            ? (tx.jual ?? 0)
+            : (tx.feeAgen ?? tx.nominal ?? 0);
       const prof =
         tx.kategori === 'brilink'
           ? (tx.feeAgen ?? 0) - (tx.feeBrilink ?? 0)
-          : (tx.jual ?? 0) - (tx.modal ?? 0);
+          : tx.kategori === 'pulsa'
+            ? (tx.jual ?? 0) - (tx.modal ?? 0)
+            : (tx.feeAgen ?? tx.nominal ?? 0);
       omzet += nom;
       profit += prof;
     });
@@ -129,7 +136,8 @@ export function LaporanPage() {
                 >
                   <option value="all">Semua Kategori</option>
                   <option value="brilink">BRILink</option>
-                  <option value="pulsa">Pulsa / Data / Token</option>
+                  <option value="pulsa">Pulsa / Data / PPOB</option>
+                  <option value="sampingan">Sampingan (Warung/Parfum/Lampu)</option>
                 </select>
               </div>
 
@@ -214,11 +222,18 @@ export function LaporanPage() {
                     </tr>
                   ) : (
                     filtered.map((tx) => {
-                      const nom = tx.kategori === 'brilink' ? (tx.nominal ?? 0) : (tx.jual ?? 0);
+                      const nom =
+                        tx.kategori === 'brilink'
+                          ? (tx.nominal ?? 0)
+                          : tx.kategori === 'pulsa'
+                            ? (tx.jual ?? 0)
+                            : (tx.feeAgen ?? tx.nominal ?? 0);
                       const profit =
                         tx.kategori === 'brilink'
                           ? (tx.feeAgen ?? 0) - (tx.feeBrilink ?? 0)
-                          : (tx.jual ?? 0) - (tx.modal ?? 0);
+                          : tx.kategori === 'pulsa'
+                            ? (tx.jual ?? 0) - (tx.modal ?? 0)
+                            : (tx.feeAgen ?? tx.nominal ?? 0);
                       return (
                         <tr key={tx.id} className="hover:bg-slate-50">
                           <td className="px-2.5 sm:px-3 py-2.5 font-semibold">{tx.waktu}</td>

@@ -114,15 +114,21 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
             {isOwner ? (
               <>
                 <div className="flex justify-between items-center">
-                  <span className="text-blue-200/75 text-[11px]">Rek. Pusat</span>
+                  <span className="text-blue-200/75 text-[11px]">
+                    {accounting.treasuryMode === 'per_branch' ? 'Saldo Digital' : 'Rek. Pusat'}
+                  </span>
                   <strong className="text-white font-semibold">
-                    {formatRp(accounting.saldoPusat)}
+                    {formatRp(
+                      accounting.treasuryMode === 'per_branch'
+                        ? accounting.totalDigitalAll
+                        : accounting.saldoPusat
+                    )}
                   </strong>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-blue-200/75 text-[11px]">Total Cash</span>
                   <strong className="text-orange-300 font-semibold">
-                    {formatRp(accounting.totalCashAll)}
+                    {formatRp(accounting.totalCashAll + accounting.totalCashDiLuarAll)}
                   </strong>
                 </div>
                 <div className="flex justify-between items-center pt-1.5 mt-1 border-t border-white/10">
@@ -135,11 +141,19 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
             ) : (
               <>
                 <div className="flex justify-between items-center">
-                  <span className="text-blue-200/75 text-[11px]">Cabang</span>
+                  <span className="text-blue-200/75 text-[11px]">Loket</span>
                   <strong className="text-white font-semibold truncate max-w-[140px]">
                     {adminBranch?.name ?? '-'}
                   </strong>
                 </div>
+                {accounting.treasuryMode === 'per_branch' && (
+                  <div className="flex justify-between items-center">
+                    <span className="text-blue-200/75 text-[11px]">Saldo Digital</span>
+                    <strong className="text-white font-semibold">
+                      {formatRp(adminBranch?.totalDigitalAkhir ?? 0)}
+                    </strong>
+                  </div>
+                )}
                 <div className="flex justify-between items-center pt-1.5 mt-1 border-t border-white/10">
                   <span className="font-bold text-blue-100 text-[11px]">Cash Laci</span>
                   <strong className="text-orange-300 font-extrabold text-[13px]">

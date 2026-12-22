@@ -22,7 +22,7 @@ export function detectAnomalies(state: AppState): AnomalyFlag[] {
       const feeBrilink = Number(tx.feeBrilink) || 0;
       if (feeAgen < feeBrilink) {
         reasons.push(
-          `Fee Agen (${formatRp(feeAgen)}) lebih kecil dari Fee BRILink (${formatRp(feeBrilink)}) — Rugi.`
+          `Fee Agen (${formatRp(feeAgen)}) lebih kecil dari Minus Bank (${formatRp(feeBrilink)}) — Rugi.`
         );
         risk = 'Tinggi';
       } else if (feeAgen === 0 && tx.jenis !== 'Transaksi Lainnya') {
@@ -34,24 +34,38 @@ export function detectAnomalies(state: AppState): AnomalyFlag[] {
       risk = 'Tinggi';
     }
 
-    const nomA = tx.kategori === 'brilink' ? tx.nominal ?? 0 : tx.jual ?? 0;
+    const nomA =
+      tx.kategori === 'brilink'
+        ? (tx.nominal ?? 0)
+        : tx.kategori === 'pulsa'
+          ? (tx.jual ?? 0)
+          : (tx.feeAgen ?? tx.nominal ?? 0);
     const minA = parseTimeToMinutes(tx.waktu);
-    const dup = txs.find((other, oIdx) => {
-      if (oIdx <= idx || verified.includes(other.id)) return false;
-      const nomB = other.kategori === 'brilink' ? other.nominal ?? 0 : other.jual ?? 0;
-      const minB = parseTimeToMinutes(other.waktu);
-      return (
-        other.branchId === tx.branchId &&
-        other.nomor === tx.nomor &&
-        nomA === nomB &&
-        Math.abs(minA - minB) <= 2
-      );
-    });
-    if (dup) {
-      reasons.push(
-        `Indikasi transaksi duplikat dengan ${dup.id} (${dup.waktu}) — nomor & nominal sama dalam <= 2 menit.`
-      );
-      risk = 'Tinggi';
+
+    if (tx.nomor && tx.nomor.trim() !== '') {
+      const dup = txs.find((other, oIdx) => {
+        if (oIdx <= idx || verified.includes(other.id)) return false;
+        const nomB =
+          other.kategori === 'brilink'
+            ? (other.nominal ?? 0)
+            : other.kategori === 'pulsa'
+              ? (other.jual ?? 0)
+              : (other.feeAgen ?? other.nominal ?? 0);
+        const minB = parseTimeToMinutes(other.waktu);
+        return (
+          other.branchId === tx.branchId &&
+          other.nomor.trim() !== '' &&
+          other.nomor === tx.nomor &&
+          nomA === nomB &&
+          Math.abs(minA - minB) <= 2
+        );
+      });
+      if (dup) {
+        reasons.push(
+          `Indikasi transaksi duplikat dengan ${dup.id} (${dup.waktu}) — nomor & nominal sama dalam <= 2 menit.`
+        );
+        risk = 'Tinggi';
+      }
     }
 
     if (nomA >= 5000000) {

@@ -10,7 +10,10 @@ import type {
   MutationType,
   PulsaTransactionType,
   Transaction,
+  TreasuryMode,
   UserRole,
+  Wallet,
+  WalletType,
 } from '../types/database';
 import { getTodayISO } from '../utils/format';
 import { supabase } from './supabase';
@@ -22,6 +25,22 @@ interface DbBranchRow {
   name: string;
   cash_awal: number | string;
   cash_current: number | string;
+  cash_di_luar: number | string | null;
+  cash_di_luar_awal: number | string | null;
+  modal_awal: number | string | null;
+  has_edc: boolean | null;
+  side_fee_types: string[] | null;
+}
+
+interface DbWalletRow {
+  id: string;
+  branch_id: string | null;
+  name: string;
+  wallet_type: WalletType;
+  saldo_awal: number | string;
+  saldo_current: number | string;
+  sort_order: number | null;
+  is_active: boolean | null;
 }
 
 interface DbCentralRow {
@@ -29,6 +48,7 @@ interface DbCentralRow {
   saldo_awal: number | string;
   saldo_current: number | string;
   operational_date: string;
+  treasury_mode: TreasuryMode | null;
 }
 
 interface DbProfileRow {
@@ -43,11 +63,12 @@ interface DbTransactionRow {
   id: string;
   operational_date: string;
   branch_id: string;
+  wallet_id: string | null;
   user_id: string | null;
   user_name: string | null;
-  kategori: 'brilink' | 'pulsa';
+  kategori: 'brilink' | 'pulsa' | 'sampingan';
   jenis: string;
-  nomor: string;
+  nomor: string | null;
   nominal: number | string;
   fee_agen: number | string;
   fee_brilink: number | string;
@@ -62,6 +83,8 @@ interface DbMutationRow {
   id: string;
   operational_date: string;
   branch_id: string | null;
+  from_wallet_id: string | null;
+  to_wallet_id: string | null;
   user_id: string | null;
   user_name: string | null;
   jenis: MutationType;
@@ -74,11 +97,13 @@ interface DbDailyClosingRow {
   id: string;
   closing_date: string;
   saldo_akhir_pusat: number | string;
+  total_digital_akhir: number | string | null;
   total_cash_cabang: number | string;
   total_saldo_akhir: number | string;
   total_omzet: number | string;
   profit_brilink: number | string;
   profit_pulsa: number | string;
+  profit_sampingan: number | string | null;
   total_profit: number | string;
   tx_count: number;
 }
@@ -90,9 +115,11 @@ interface DbDailyBranchClosingRow {
   branch_id: string | null;
   branch_name: string;
   cash_akhir: number | string;
+  total_digital_akhir: number | string | null;
   omzet: number | string;
   profit_brilink: number | string;
   profit_pulsa: number | string;
+  profit_sampingan: number | string | null;
   total_profit: number | string;
   tx_count: number;
 }
@@ -136,8 +163,8 @@ export async function fetchUserProfile(userId: string, fallbackEmail?: string): 
 
 const PAGE_SIZE = 1000;
 const MAX_DAILY_ROWS = 10000;
-const MAX_CLOSING_DAYS = 1825; // ~5 tahun arsip tutup buku harian
-const MAX_BRANCH_CLOSING_ROWS = 20000; // ~10 cabang x 5+ tahun
+const MAX_CLOSING_DAYS = 1825;
+const MAX_BRANCH_CLOSING_ROWS = 20000;
 
 async function fetchAllPages<T>(
   fetchPage: (
@@ -159,10 +186,12 @@ async function fetchAllPages<T>(
 }
 
 export interface OperationalAppState {
+  treasuryMode: TreasuryMode;
   tanggalOperasional: string;
   saldoAwalPusat: number;
   verifiedTxIds: string[];
   branches: Branch[];
+  wallets: Wallet[];
   transactions: Transaction[];
   mutations: CashMutation[];
 }
@@ -170,23 +199,32 @@ export interface OperationalAppState {
 export async function fetchOperationalState(): Promise<OperationalAppState> {
   const client = requireClient();
 
-  const [centralRes, branchesRes, txRows, mutRows] = await Promise.all([
+  const [centralRes, branchesRes, walletsRes, txRows, mutRows] = await Promise.all([
     client
       .from('central_account')
-      .select('id, saldo_awal, saldo_current, operational_date')
+      .select('id, saldo_awal, saldo_current, operational_date, treasury_mode')
       .eq('id', 1)
       .maybeSingle<DbCentralRow>(),
     client
       .from('branches')
-      .select('id, name, cash_awal, cash_current')
+      .select(
+        'id, name, cash_awal, cash_current, cash_di_luar, cash_di_luar_awal, modal_awal, has_edc, side_fee_types'
+      )
       .order('created_at', { ascending: true })
       .returns<DbBranchRow[]>(),
+    client
+      .from('wallets')
+      .select('id, branch_id, name, wallet_type, saldo_awal, saldo_current, sort_order, is_active')
+      .eq('is_active', true)
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: true })
+      .returns<DbWalletRow[]>(),
     fetchAllPages<DbTransactionRow>(
       (from, to) =>
         client
           .from('transactions')
           .select(
-            'id, operational_date, branch_id, user_id, user_name, kategori, jenis, nomor, nominal, fee_agen, fee_brilink, modal, jual, keterangan, is_verified, created_at'
+            'id, operational_date, branch_id, wallet_id, user_id, user_name, kategori, jenis, nomor, nominal, fee_agen, fee_brilink, modal, jual, keterangan, is_verified, created_at'
           )
           .order('created_at', { ascending: false })
           .order('id', { ascending: false })
@@ -199,7 +237,7 @@ export async function fetchOperationalState(): Promise<OperationalAppState> {
         client
           .from('cash_mutations')
           .select(
-            'id, operational_date, branch_id, user_id, user_name, jenis, nominal, keterangan, created_at'
+            'id, operational_date, branch_id, from_wallet_id, to_wallet_id, user_id, user_name, jenis, nominal, keterangan, created_at'
           )
           .order('created_at', { ascending: false })
           .order('id', { ascending: false })
@@ -211,11 +249,26 @@ export async function fetchOperationalState(): Promise<OperationalAppState> {
 
   if (centralRes.error) throw new Error(centralRes.error.message);
   if (branchesRes.error) throw new Error(branchesRes.error.message);
+  if (walletsRes.error) throw new Error(walletsRes.error.message);
 
   const branches: Branch[] = (branchesRes.data ?? []).map((b) => ({
     id: b.id,
     name: b.name,
     cashAwal: Number(b.cash_awal) || 0,
+    cashDiLuarAwal: Number(b.cash_di_luar_awal) || 0,
+    modalAwal: Number(b.modal_awal) || 0,
+    hasEdc: b.has_edc ?? true,
+    sideFeeTypes: b.side_fee_types ?? ['Warung', 'Parfum'],
+  }));
+
+  const wallets: Wallet[] = (walletsRes.data ?? []).map((w) => ({
+    id: w.id,
+    branchId: w.branch_id,
+    name: w.name,
+    walletType: w.wallet_type,
+    saldoAwal: Number(w.saldo_awal) || 0,
+    sortOrder: Number(w.sort_order) || 0,
+    isActive: w.is_active ?? true,
   }));
 
   const verifiedTxIds: string[] = [];
@@ -226,10 +279,11 @@ export async function fetchOperationalState(): Promise<OperationalAppState> {
       tanggal: tx.operational_date,
       waktu: formatTimeHHMMFromISO(tx.created_at),
       branchId: tx.branch_id,
+      walletId: tx.wallet_id,
       user: tx.user_name || '',
       kategori: tx.kategori,
       jenis: tx.jenis,
-      nomor: tx.nomor,
+      nomor: tx.nomor || '',
       nominal: Number(tx.nominal) || 0,
       feeAgen: Number(tx.fee_agen) || 0,
       feeBrilink: Number(tx.fee_brilink) || 0,
@@ -245,16 +299,20 @@ export async function fetchOperationalState(): Promise<OperationalAppState> {
     waktu: formatTimeHHMMFromISO(m.created_at),
     jenis: m.jenis,
     branchId: m.branch_id,
+    fromWalletId: m.from_wallet_id,
+    toWalletId: m.to_wallet_id,
     nominal: Number(m.nominal) || 0,
     keterangan: m.keterangan || '',
     user: m.user_name || '',
   }));
 
   return {
+    treasuryMode: centralRes.data?.treasury_mode ?? 'per_branch',
     tanggalOperasional: centralRes.data?.operational_date ?? getTodayISO(),
     saldoAwalPusat: Number(centralRes.data?.saldo_awal) || 0,
     verifiedTxIds,
     branches,
+    wallets,
     transactions,
     mutations,
   };
@@ -293,7 +351,7 @@ export async function fetchClosingArchives(): Promise<DailyClosing[]> {
         client
           .from('daily_closings')
           .select(
-            'id, closing_date, saldo_akhir_pusat, total_cash_cabang, total_saldo_akhir, total_omzet, profit_brilink, profit_pulsa, total_profit, tx_count'
+            'id, closing_date, saldo_akhir_pusat, total_digital_akhir, total_cash_cabang, total_saldo_akhir, total_omzet, profit_brilink, profit_pulsa, profit_sampingan, total_profit, tx_count'
           )
           .order('closing_date', { ascending: false })
           .order('id', { ascending: false })
@@ -306,7 +364,7 @@ export async function fetchClosingArchives(): Promise<DailyClosing[]> {
         client
           .from('daily_branch_closings')
           .select(
-            'id, closing_id, closing_date, branch_id, branch_name, cash_akhir, omzet, profit_brilink, profit_pulsa, total_profit, tx_count'
+            'id, closing_id, closing_date, branch_id, branch_name, cash_akhir, total_digital_akhir, omzet, profit_brilink, profit_pulsa, profit_sampingan, total_profit, tx_count'
           )
           .order('closing_date', { ascending: false })
           .order('id', { ascending: false })
@@ -325,9 +383,11 @@ export async function fetchClosingArchives(): Promise<DailyClosing[]> {
       branchId: bc.branch_id,
       branchName: bc.branch_name,
       cashAkhir: Number(bc.cash_akhir) || 0,
+      totalDigitalAkhir: Number(bc.total_digital_akhir) || 0,
       omzet: Number(bc.omzet) || 0,
       profitBrilink: Number(bc.profit_brilink) || 0,
       profitPulsa: Number(bc.profit_pulsa) || 0,
+      profitSampingan: Number(bc.profit_sampingan) || 0,
       totalProfit: Number(bc.total_profit) || 0,
       txCount: Number(bc.tx_count) || 0,
     };
@@ -340,11 +400,13 @@ export async function fetchClosingArchives(): Promise<DailyClosing[]> {
     id: c.id,
     closingDate: c.closing_date,
     saldoAkhirPusat: Number(c.saldo_akhir_pusat) || 0,
+    totalDigitalAkhir: Number(c.total_digital_akhir ?? c.saldo_akhir_pusat) || 0,
     totalCashCabang: Number(c.total_cash_cabang) || 0,
     totalSaldoAkhir: Number(c.total_saldo_akhir) || 0,
     totalOmzet: Number(c.total_omzet) || 0,
     profitBrilink: Number(c.profit_brilink) || 0,
     profitPulsa: Number(c.profit_pulsa) || 0,
+    profitSampingan: Number(c.profit_sampingan) || 0,
     totalProfit: Number(c.total_profit) || 0,
     txCount: Number(c.tx_count) || 0,
     branches: branchClosingsByClosingId.get(c.id) ?? [],
@@ -457,6 +519,11 @@ export function subscribeToRealtimeChanges({
         )
         .on(
           'postgres_changes',
+          { event: '*', schema: 'public', table: 'wallets' },
+          scheduleOperationalRefresh
+        )
+        .on(
+          'postgres_changes',
           { event: '*', schema: 'public', table: 'central_account' },
           scheduleOperationalRefresh
         )
@@ -466,7 +533,6 @@ export function subscribeToRealtimeChanges({
           scheduleClosingsRefresh
         );
     } else if (branchId) {
-      // Admin Cabang hanya menerima event untuk cabangnya sendiri (hemat bandwidth & query)
       channel = channel
         .on(
           'postgres_changes',
@@ -495,6 +561,16 @@ export function subscribeToRealtimeChanges({
             schema: 'public',
             table: 'branches',
             filter: `id=eq.${branchId}`,
+          },
+          scheduleOperationalRefresh
+        )
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'wallets',
+            filter: `branch_id=eq.${branchId}`,
           },
           scheduleOperationalRefresh
         );
@@ -536,6 +612,7 @@ export function subscribeToRealtimeChanges({
 export async function recordBrilinkTxRpc(payload: {
   branchId: string;
   userId: string;
+  walletId?: string | null;
   jenis: BrilinkTransactionType;
   nomor: string;
   nominal: number;
@@ -553,6 +630,7 @@ export async function recordBrilinkTxRpc(payload: {
     p_fee_agen: payload.feeAgen,
     p_fee_brilink: payload.feeBrilink,
     p_keterangan: payload.keterangan,
+    p_wallet_id: payload.walletId ?? null,
   });
   if (error) throw new Error(error.message);
 }
@@ -560,6 +638,7 @@ export async function recordBrilinkTxRpc(payload: {
 export async function recordPulsaTxRpc(payload: {
   branchId: string;
   userId: string;
+  walletId?: string | null;
   jenis: PulsaTransactionType;
   nomor: string;
   modal: number;
@@ -575,6 +654,23 @@ export async function recordPulsaTxRpc(payload: {
     p_modal: payload.modal,
     p_jual: payload.jual,
     p_keterangan: payload.keterangan,
+    p_wallet_id: payload.walletId ?? null,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function recordSideIncomeTxRpc(payload: {
+  branchId: string;
+  jenis: string;
+  feeAmount: number;
+  keterangan: string;
+}): Promise<void> {
+  const client = requireClient();
+  const { error } = await client.rpc('record_side_income_tx', {
+    p_branch_id: payload.branchId,
+    p_jenis: payload.jenis,
+    p_fee_amount: payload.feeAmount,
+    p_keterangan: payload.keterangan,
   });
   if (error) throw new Error(error.message);
 }
@@ -585,6 +681,8 @@ export async function recordCashMutationRpc(payload: {
   jenis: MutationType;
   nominal: number;
   keterangan: string;
+  fromWalletId?: string | null;
+  toWalletId?: string | null;
 }): Promise<void> {
   const client = requireClient();
   const { error } = await client.rpc('record_cash_mutation', {
@@ -593,6 +691,8 @@ export async function recordCashMutationRpc(payload: {
     p_jenis: payload.jenis,
     p_nominal: payload.nominal,
     p_keterangan: payload.keterangan,
+    p_from_wallet_id: payload.fromWalletId ?? null,
+    p_to_wallet_id: payload.toWalletId ?? null,
   });
   if (error) throw new Error(error.message);
 }
@@ -616,12 +716,18 @@ export async function verifyTransactionDb(txId: string): Promise<void> {
 
 export async function updateOpeningBalancesRpc(
   saldoAwalPusat: number,
-  branchCashMap: Record<string, number>
+  branchCashMap: Record<string, number>,
+  walletBalancesMap: Record<string, number> = {},
+  branchCashDiLuarMap: Record<string, number> = {},
+  branchModalAwalMap: Record<string, number> = {}
 ): Promise<void> {
   const client = requireClient();
   const { error } = await client.rpc('update_opening_balances', {
     p_saldo_awal: saldoAwalPusat,
     p_branch_cash: branchCashMap,
+    p_wallet_balances: walletBalancesMap,
+    p_branch_cash_di_luar: branchCashDiLuarMap,
+    p_branch_modal_awal: branchModalAwalMap,
   });
   if (error) throw new Error(error.message);
 }
@@ -632,19 +738,67 @@ export async function closeOperationalDayRpc(): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
-export async function createBranchDb(name: string, cashAwal: number): Promise<void> {
+export async function setTreasuryModeRpc(mode: TreasuryMode): Promise<void> {
   const client = requireClient();
-  const { error } = await client.from('branches').insert({
-    name,
-    cash_awal: cashAwal,
-    cash_current: cashAwal,
+  const { error } = await client.rpc('set_treasury_mode', { p_mode: mode });
+  if (error) throw new Error(error.message);
+}
+
+export async function createBranchWithWalletsRpc(payload: {
+  name: string;
+  cashAwal: number;
+  hasEdc: boolean;
+  sideFeeTypes: string[];
+}): Promise<void> {
+  const client = requireClient();
+  const { error } = await client.rpc('create_branch_with_wallets', {
+    p_name: payload.name,
+    p_cash_awal: payload.cashAwal,
+    p_has_edc: payload.hasEdc,
+    p_side_fee_types: payload.sideFeeTypes,
   });
+  if (error) throw new Error(error.message);
+}
+
+export async function updateBranchConfigDb(
+  branchId: string,
+  payload: { hasEdc?: boolean; sideFeeTypes?: string[] }
+): Promise<void> {
+  const client = requireClient();
+  const patch: Record<string, unknown> = {};
+  if (payload.hasEdc !== undefined) patch.has_edc = payload.hasEdc;
+  if (payload.sideFeeTypes !== undefined) patch.side_fee_types = payload.sideFeeTypes;
+  const { error } = await client.from('branches').update(patch).eq('id', branchId);
   if (error) throw new Error(error.message);
 }
 
 export async function deleteBranchDb(branchId: string): Promise<void> {
   const client = requireClient();
   const { error } = await client.from('branches').delete().eq('id', branchId);
+  if (error) throw new Error(error.message);
+}
+
+export async function createWalletDb(payload: {
+  branchId: string | null;
+  name: string;
+  walletType: WalletType;
+  saldoAwal: number;
+}): Promise<void> {
+  const client = requireClient();
+  const { error } = await client.from('wallets').insert({
+    branch_id: payload.branchId,
+    name: payload.name.trim(),
+    wallet_type: payload.walletType,
+    saldo_awal: payload.saldoAwal,
+    saldo_current: payload.saldoAwal,
+    sort_order: 10,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function deleteWalletDb(walletId: string): Promise<void> {
+  const client = requireClient();
+  const { error } = await client.from('wallets').update({ is_active: false }).eq('id', walletId);
   if (error) throw new Error(error.message);
 }
 
