@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.brilink.treasury',
+  appId: 'com.trezva.app',
   appName: 'Trezva',
   webDir: 'dist',
   server: {

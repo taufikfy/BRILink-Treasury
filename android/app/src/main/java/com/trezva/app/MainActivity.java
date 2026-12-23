@@ -1,4 +1,4 @@
-package com.brilink.treasury;
+package com.trezva.app;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
