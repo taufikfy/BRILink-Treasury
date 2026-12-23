@@ -1,26 +1,58 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
   <defs>
-    <linearGradient id="bg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#1E3A5F" />
-      <stop offset="100%" stop-color="#0B223E" />
+    <linearGradient id="bg-sapphire" x1="60" y1="0" x2="60" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10325A" />
+      <stop offset="55%" stop-color="#0D2B4D" />
+      <stop offset="100%" stop-color="#081529" />
     </linearGradient>
-    <linearGradient id="blueArc" x1="20" y1="22" x2="41" y2="32" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0EA5E9" />
-      <stop offset="100%" stop-color="#2563EB" />
+    <linearGradient id="fav-gold-top" x1="50" y1="6" x2="50" y2="94" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F2D87C" />
+      <stop offset="50%" stop-color="#D4AF37" />
+      <stop offset="100%" stop-color="#B08418" />
     </linearGradient>
-    <linearGradient id="orangeArc" x1="44" y1="42" x2="23" y2="32" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FB923C" />
-      <stop offset="100%" stop-color="#F37021" />
+    <linearGradient id="fav-gold-wing" x1="4" y1="12" x2="96" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C59B27" />
+      <stop offset="28%" stop-color="#EED26F" />
+      <stop offset="50%" stop-color="#D4AF37" />
+      <stop offset="72%" stop-color="#EED26F" />
+      <stop offset="100%" stop-color="#C59B27" />
+    </linearGradient>
+    <linearGradient id="fav-gold-deep" x1="50" y1="30" x2="50" y2="94" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D4AF37" />
+      <stop offset="100%" stop-color="#9A7112" />
     </linearGradient>
   </defs>
-  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bg)" stroke="#7AA2D4" stroke-opacity="0.4" stroke-width="1.5" />
-  <path d="M32 13L51 32L32 51L13 32Z" stroke="#2D78B8" stroke-width="2.4" stroke-linejoin="round" />
-  <circle cx="32" cy="13" r="3.2" fill="#38BDF8" />
-  <circle cx="32" cy="51" r="3.2" fill="#38BDF8" />
-  <circle cx="13" cy="32" r="3.2" fill="#F37021" />
-  <circle cx="51" cy="32" r="3.2" fill="#F37021" />
-  <path d="M21.5 31.5C21.5 23 31 19.5 37.5 23.5C40 25 41 27.5 40.5 30" stroke="url(#blueArc)" stroke-width="4.2" stroke-linecap="round" />
-  <path d="M42.5 32.5C42.5 41 33 44.5 26.5 40.5C24 39 23 36.5 23.5 34" stroke="url(#orangeArc)" stroke-width="4.2" stroke-linecap="round" />
-  <circle cx="32" cy="32" r="5.6" fill="#0B223E" stroke="#FFFFFF" stroke-width="2.3" />
-  <circle cx="32" cy="32" r="2.1" fill="#F37021" />
+
+  <rect width="120" height="120" rx="26" fill="url(#bg-sapphire)" />
+  <rect x="1" y="1" width="118" height="118" rx="25" stroke="#D4AF37" stroke-opacity="0.22" stroke-width="1.5" />
+
+  <g transform="translate(13, 14) scale(0.94)">
+    <!-- Falcon Head Crest -->
+    <path d="M39.8 18.8C44.8 16.4 49.4 13.8 54.6 13.4C57.6 13.2 60.4 13.5 62.2 14.2C58.8 16.8 54.4 22.8 50 28.6C47.5 24.4 44.3 20.6 39.8 18.8Z" fill="url(#fav-gold-top)" />
+    <path d="M54.6 13.4C57.6 13.2 60.4 13.5 62.2 14.2C58.8 16.8 54.4 22.8 50 28.6C51.2 21.8 53 16.8 54.6 13.4Z" fill="#B5891C" />
+
+    <!-- Upper Wings -->
+    <path d="M4.5 6L41.8 23.2L48.1 31.6L42.3 39.6L36.2 30.8L10.4 18.4L4.5 6Z" fill="url(#fav-gold-wing)" />
+    <path d="M9.6 13.4L37.4 27.9L43.2 37.6L42.3 39.6L36.2 30.8L10.4 18.4L9.6 13.4Z" fill="#B3871B" />
+    <path d="M95.5 6L58.2 23.2L51.9 31.6L57.7 39.6L63.8 30.8L89.6 18.4L95.5 6Z" fill="url(#fav-gold-wing)" />
+    <path d="M90.4 13.4L62.6 27.9L56.8 37.6L57.7 39.6L63.8 30.8L89.6 18.4L90.4 13.4Z" fill="#B3871B" />
+
+    <!-- Lower Wings -->
+    <path d="M13.6 24.4L34.4 33.8L41.1 43.2L20.2 35.8L13.6 24.4Z" fill="url(#fav-gold-deep)" />
+    <path d="M13.6 24.4L34.4 33.8L41.1 43.2L32.8 36.2L19.6 30.4L13.6 24.4Z" fill="#F2D87C" opacity="0.65" />
+    <path d="M86.4 24.4L65.6 33.8L58.9 43.2L79.8 35.8L86.4 24.4Z" fill="url(#fav-gold-deep)" />
+    <path d="M86.4 24.4L65.6 33.8L58.9 43.2L67.2 36.2L80.4 30.4L86.4 24.4Z" fill="#F2D87C" opacity="0.65" />
+
+    <!-- Center Faceted Gold Diamond -->
+    <polygon points="50,34.4 44.2,42.8 50,42.8" fill="#FFF0B3" />
+    <polygon points="50,34.4 55.8,42.8 50,42.8" fill="#E6C860" />
+    <polygon points="44.2,42.8 50,51.2 50,42.8" fill="#D4AF37" />
+    <polygon points="55.8,42.8 50,51.2 50,42.8" fill="#A97F17" />
+
+    <!-- Twin Pillar Blades -->
+    <path d="M42.7 45.4L48.4 53.6V92.8L44.2 87.2L40.6 48.2L42.7 45.4Z" fill="url(#fav-gold-top)" />
+    <path d="M44.5 49.4L48.4 53.6V89.2L44.5 49.4Z" fill="#B5891C" opacity="0.7" />
+    <path d="M57.3 45.4L51.6 53.6V92.8L55.8 87.2L59.4 48.2L57.3 45.4Z" fill="url(#fav-gold-top)" />
+    <path d="M55.5 49.4L51.6 53.6V89.2L55.5 49.4Z" fill="#B5891C" opacity="0.7" />
+  </g>
 </svg>

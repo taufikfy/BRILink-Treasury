@@ -137,11 +137,9 @@ export function FormBrilink() {
     <div className="treasury-card rounded-2xl p-4 sm:p-5 h-fit">
       <div className="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
         <div>
-          <h3 className="font-extrabold text-sm text-slate-900">Input Transaksi BRILink</h3>
-          <p className="text-[11px] text-slate-500">
-            {isPerBranch
-              ? 'Saldo dompet loket & laci cash otomatis sinkron'
-              : 'Saldo rekening pusat & laci otomatis sinkron'}
+          <h3 className="font-bold text-sm text-slate-900 leading-tight">Input Transaksi BRILink</h3>
+          <p className="text-[11px] text-slate-500 truncate mt-0.5">
+            {isPerBranch ? 'Dompet & cash otomatis sinkron' : 'Rekening pusat & cash sinkron'}
           </p>
         </div>
         <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-bri-blue bg-bri-light px-2.5 py-1 rounded-full cursor-pointer select-none border border-blue-200/70 shrink-0">
@@ -243,7 +241,7 @@ export function FormBrilink() {
             value={nominalText}
             onChange={(e) => handleNominalChange(e.target.value)}
             placeholder="Ketik misal 295 lalu tap ×1.000"
-            className="w-full h-10 px-3 rounded-xl border border-slate-300 text-xs font-extrabold font-num focus:ring-2 focus:ring-bri-blue outline-none"
+            className="w-full h-10 px-3 rounded-xl border border-slate-300 text-[13px] font-bold font-money focus:ring-2 focus:ring-bri-blue outline-none"
           />
           <div className="flex flex-wrap gap-1.5 mt-2">
             {QUICK_BRILINK_NOMINALS.map((preset) => (
@@ -268,7 +266,7 @@ export function FormBrilink() {
               value={feeAgenText}
               onChange={(e) => handleCurrencyChange(setFeeAgenText)(e.target.value)}
               placeholder="5.000"
-              className="w-full h-10 px-3 rounded-xl border border-emerald-300 text-xs font-bold font-num focus:ring-2 focus:ring-emerald-500 outline-none"
+              className="w-full h-10 px-3 rounded-xl border border-emerald-300 text-[13px] font-bold font-money focus:ring-2 focus:ring-emerald-500 outline-none"
             />
           </div>
           <div>
@@ -279,7 +277,7 @@ export function FormBrilink() {
               value={feeBrilinkText}
               onChange={(e) => handleCurrencyChange(setFeeBrilinkText)(e.target.value)}
               placeholder="0"
-              className="w-full h-10 px-3 rounded-xl border border-red-200 text-xs font-bold font-num focus:ring-2 focus:ring-red-400 outline-none"
+              className="w-full h-10 px-3 rounded-xl border border-red-200 text-[13px] font-bold font-money focus:ring-2 focus:ring-red-400 outline-none"
             />
           </div>
         </div>

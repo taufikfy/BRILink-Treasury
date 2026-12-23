@@ -2,15 +2,14 @@ import { ShieldAlert } from 'lucide-react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import type { UserRole } from '../../types/database';
+import { BrandMark } from '../layout/BrandLogo';
 
 function AuthLoadingScreen() {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-bri-dark via-bri-blue to-sky-700 text-white p-6">
-      <div className="w-12 h-12 rounded-2xl bg-bri-orange flex items-center justify-center font-extrabold text-lg shadow-lg animate-pulse">
-        BRI
-      </div>
-      <p className="text-xs font-semibold text-blue-100">
-        Memverifikasi sesi Supabase Auth...
+    <div className="min-h-screen flex flex-col items-center justify-center gap-3.5 bg-gradient-to-br from-[#0A192F] via-[#0B223E] to-[#0D2B4D] text-white p-6">
+      <BrandMark className="w-14 h-14 rounded-2xl p-2 animate-pulse" theme="dark" />
+      <p className="text-xs font-semibold text-slate-300">
+        Memverifikasi sesi Trezva...
       </p>
     </div>
   );

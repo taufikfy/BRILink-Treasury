@@ -126,7 +126,7 @@ export function generateLocalSmartReply(
     return `**Perbandingan Performa & Profit Cabang Hari Ini:**\n${list.join('\n')}\n\n- **Total Profit Gabungan:** ${formatRp(accounting.totalProfitAll)}`;
   }
 
-  return `**Ringkasan Eksekutif BRILink-Treasury (${state.tanggalOperasional}):**\n- **Saldo Rekening Pusat:** ${formatRp(accounting.saldoPusat)}\n- **Total Uang CASH (${branches.length} Cabang):** ${formatRp(accounting.totalCashAll)}\n- **Total Saldo Akhir:** ${formatRp(accounting.totalSaldoAkhir)}\n- **Total Profit Bersih:** ${formatRp(accounting.totalProfitAll)}\n- **Status Audit:** ${flags.length} transaksi perlu perhatian.`;
+  return `**Ringkasan Eksekutif Trezva (${state.tanggalOperasional}):**\n- **Saldo Rekening Pusat:** ${formatRp(accounting.saldoPusat)}\n- **Total Uang CASH (${branches.length} Cabang):** ${formatRp(accounting.totalCashAll)}\n- **Total Saldo Akhir:** ${formatRp(accounting.totalSaldoAkhir)}\n- **Total Profit Bersih:** ${formatRp(accounting.totalProfitAll)}\n- **Status Audit:** ${flags.length} transaksi perlu perhatian.`;
 }
 
 export async function askAiAssistant(
@@ -142,7 +142,7 @@ export async function askAiAssistant(
     audit:
       'Anda adalah Auditor Keuangan Senior khusus Agen BRILink Multi-Cabang. Jawab ringkas dalam Bahasa Indonesia dengan bullet points dan format Rupiah.',
     liquidity:
-      'Anda adalah Manajer Likuiditas BRILink-Treasury Multi-Cabang (1 Rekening Pusat). Berikan strategi Drop Cash / Setor Tunai yang konkret dalam Bahasa Indonesia.',
+      'Anda adalah Manajer Likuiditas Trezva Multi-Cabang. Berikan strategi Drop Cash / Setor Tunai yang konkret dalam Bahasa Indonesia.',
     chat:
       'Anda adalah AI Asisten Laporan Owner untuk bisnis BRILink Multi-Cabang (1 Rekening Pusat). Jawab berdasarkan data JSON live yang diberikan, gunakan Bahasa Indonesia yang rapi dan format Rupiah.',
   };

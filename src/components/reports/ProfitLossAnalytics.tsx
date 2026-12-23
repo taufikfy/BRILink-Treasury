@@ -360,7 +360,7 @@ export function ProfitLossAnalytics() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Laba-Rugi-BRILink-Treasury-${mode === 'monthly' ? `${selectedYear}-${String(selectedMonth).padStart(2, '0')}` : selectedYear}.csv`;
+    a.download = `Laba-Rugi-Trezva-${mode === 'monthly' ? `${selectedYear}-${String(selectedMonth).padStart(2, '0')}` : selectedYear}.csv`;
     a.click();
     URL.revokeObjectURL(url);
     showToast('Laporan Laba/Rugi CSV berhasil diunduh!', 'success');
@@ -487,7 +487,7 @@ export function ProfitLossAnalytics() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-stretch">
         <div className="treasury-card rounded-2xl p-4 flex flex-col justify-between gap-2">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 truncate">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 truncate">
               Laba / Rugi ({periodTitle})
             </p>
             {analysis.totalProfit >= 0 ? (
@@ -497,13 +497,13 @@ export function ProfitLossAnalytics() {
             )}
           </div>
           <p
-            className={`text-xl font-extrabold leading-tight ${
+            className={`text-lg sm:text-xl font-bold font-money leading-tight ${
               analysis.totalProfit >= 0 ? 'text-emerald-700' : 'text-red-700'
             }`}
           >
             {formatRp(analysis.totalProfit)}
           </p>
-          <p className="text-[10.5px] text-slate-500 truncate">
+          <p className="text-[11px] text-slate-500 truncate">
             {analysis.growthPct !== null
               ? `${analysis.growthPct >= 0 ? '+' : ''}${analysis.growthPct}% vs periode lalu`
               : `${analysis.archivedCount} arsip tutup buku`}
@@ -512,21 +512,21 @@ export function ProfitLossAnalytics() {
 
         <div className="treasury-card rounded-2xl p-4 flex flex-col justify-between gap-2">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[10.5px] font-bold uppercase tracking-wider text-bri-blue truncate">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-bri-blue truncate">
               Total Omzet
             </p>
             <span className="w-2 h-2 rounded-full bg-bri-blue shrink-0" />
           </div>
-          <p className="text-xl font-extrabold text-bri-blue leading-tight">
+          <p className="text-lg sm:text-xl font-bold font-money text-bri-blue leading-tight">
             {formatRp(analysis.totalOmzet)}
           </p>
-          <p className="text-[10.5px] text-slate-500 truncate">
+          <p className="text-[11px] text-slate-500 truncate">
             {analysis.txCount.toLocaleString('id-ID')} transaksi terekam
           </p>
         </div>
 
         <div className="treasury-card rounded-2xl p-4 flex flex-col justify-between gap-2">
-          <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
             Komposisi Profit
           </p>
           <div className="space-y-1">
@@ -543,7 +543,7 @@ export function ProfitLossAnalytics() {
               </span>
             </div>
           </div>
-          <div className="w-full h-1.5 rounded-full bg-orange-200 overflow-hidden">
+          <div className="w-full h-1.5 rounded-full bg-[#EBD99E] overflow-hidden">
             <div
               className="h-full bg-bri-blue transition-all duration-300"
               style={{ width: `${brilinkSharePct}%` }}
@@ -553,7 +553,7 @@ export function ProfitLossAnalytics() {
 
         <div className="treasury-card rounded-2xl p-4 flex flex-col justify-between gap-2">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 truncate">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 truncate">
               Rata-rata / {mode === 'monthly' ? 'Hari' : 'Bulan'}
             </p>
             <CalendarDays className="w-4 h-4 text-slate-400 shrink-0" />
@@ -561,7 +561,7 @@ export function ProfitLossAnalytics() {
           <p className="text-xl font-extrabold text-slate-900 leading-tight">
             {formatRp(analysis.avgProfit)}
           </p>
-          <p className="text-[10.5px] text-slate-500 truncate">
+          <p className="text-[11px] text-slate-500 truncate">
             {analysis.peakBucket
               ? `Puncak: ${analysis.peakBucket.label} (${formatRp(analysis.peakBucket.totalProfit)})`
               : 'Belum ada data tutup buku'}
@@ -661,7 +661,7 @@ export function ProfitLossAnalytics() {
           </div>
           <div className="overflow-x-auto">
             <table className="treasury-table font-num">
-              <thead className="bg-slate-50 text-slate-500 uppercase text-[9.5px] sm:text-[10px] font-bold">
+              <thead className="bg-slate-50 text-slate-500 uppercase text-[10px] font-bold">
                 <tr>
                   <th className="px-2.5 sm:px-3 py-2.5">Cabang</th>
                   <th className="px-2.5 sm:px-3 py-2.5 text-right">Omzet</th>
@@ -722,7 +722,7 @@ export function ProfitLossAnalytics() {
           </div>
           <div className="overflow-x-auto max-h-80">
             <table className="treasury-table font-num">
-              <thead className="bg-slate-50 text-slate-500 uppercase text-[9.5px] sm:text-[10px] font-bold sticky top-0">
+              <thead className="bg-slate-50 text-slate-500 uppercase text-[10px] font-bold sticky top-0">
                 <tr>
                   <th className="px-2.5 sm:px-3 py-2.5">{mode === 'monthly' ? 'Tanggal' : 'Bulan'}</th>
                   <th className="px-2.5 sm:px-3 py-2.5 text-right">BRILink</th>
@@ -775,7 +775,7 @@ export function ProfitLossAnalytics() {
         <div className="border-b-2 border-slate-900 pb-3 flex items-start justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-slate-600">
-              BRILink-Treasury — Sistem Manajemen Kas Multi-Cabang
+              Trezva — Treasury &amp; Cash Management Multi-Cabang
             </p>
             <h1 className="text-lg font-extrabold uppercase tracking-tight mt-0.5">
               Laporan Laba / Rugi {mode === 'monthly' ? 'Bulanan' : 'Tahunan'}
@@ -943,7 +943,7 @@ export function ProfitLossAnalytics() {
         <div className="print-avoid-break pt-6 flex justify-end">
           <div className="w-56 text-center text-xs">
             <p className="text-slate-600">Mengetahui,</p>
-            <p className="font-bold text-slate-900">Owner BRILink-Treasury</p>
+            <p className="font-bold text-slate-900">Owner Trezva</p>
             <div className="h-16" />
             <div className="border-t border-slate-800 pt-1 font-bold text-slate-900">
               {currentUser?.name ?? 'Owner'}

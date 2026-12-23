@@ -63,22 +63,22 @@ export function LiquidityPanel({ onPrefillMutasi }: LiquidityPanelProps) {
     <div className="space-y-4 sm:space-y-5">
       {/* Central Account Liquidity Card */}
       <div className="treasury-card rounded-2xl p-4 sm:p-5 space-y-4 font-num">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-bri-light text-bri-blue flex items-center justify-center shrink-0">
+        <div className="flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-bri-light text-bri-blue flex items-center justify-center shrink-0">
               <Landmark className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h3 className="font-extrabold text-[13px] sm:text-sm text-slate-900 leading-snug">
-                {isPerBranch ? 'Kesehatan Saldo Digital Semua Loket' : 'Kesehatan Saldo Rekening Pusat'}
+              <h3 className="font-bold text-[13px] sm:text-sm text-slate-900 leading-tight truncate">
+                {isPerBranch ? 'Kesehatan Saldo Digital Loket' : 'Kesehatan Rekening Pusat'}
               </h3>
-              <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
-                Target cadangan aman: Rp 30.000.000
+              <p className="text-[11px] text-slate-500 leading-tight truncate mt-0.5">
+                Target cadangan: Rp 30.000.000
               </p>
             </div>
           </div>
           <span
-            className={`px-2.5 py-1 rounded-full text-[10.5px] font-extrabold border shrink-0 ${statusMeta.badge}`}
+            className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold border shrink-0 ${statusMeta.badge}`}
           >
             {statusMeta.label}
           </span>
@@ -86,7 +86,7 @@ export function LiquidityPanel({ onPrefillMutasi }: LiquidityPanelProps) {
 
         <div className="space-y-2">
           <div className="flex items-baseline justify-between gap-2">
-            <span className="text-xl sm:text-2xl font-extrabold text-bri-blue">
+            <span className="text-lg sm:text-xl font-bold font-money text-bri-blue">
               {formatRp(digitalBalance)}
             </span>
             <span className="text-[11px] font-bold text-slate-500">{pct}% dari target</span>
@@ -133,13 +133,13 @@ export function LiquidityPanel({ onPrefillMutasi }: LiquidityPanelProps) {
           <div className="p-4 rounded-2xl bg-bri-light/70 border border-blue-200/80 text-xs text-slate-700 leading-relaxed space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 font-extrabold text-bri-blue uppercase tracking-wider text-[10.5px]">
+                <span className="inline-flex items-center gap-1.5 font-extrabold text-bri-blue uppercase tracking-wider text-[11px]">
                   <Sparkles className="w-3.5 h-3.5 text-bri-orange" />
                   Strategi Likuiditas AI
                 </span>
                 {liqResult && (
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold ${
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                       liqResult.source === 'gemini'
                         ? 'bg-emerald-100 text-emerald-700'
                         : 'bg-slate-200 text-slate-600'
@@ -166,7 +166,7 @@ export function LiquidityPanel({ onPrefillMutasi }: LiquidityPanelProps) {
               </p>
             ) : (
               <div
-                className="space-y-1.5 text-[12px] leading-relaxed"
+                className="space-y-1.5 text-xs leading-relaxed"
                 dangerouslySetInnerHTML={{
                   __html: formatSimpleMarkdown(liqResult?.text ?? ''),
                 }}

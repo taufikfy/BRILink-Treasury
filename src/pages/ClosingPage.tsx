@@ -107,7 +107,7 @@ function OpeningBalanceForm({
                   const raw = e.target.value.replace(/[^0-9]/g, '');
                   setSaldoPusatText(raw === '' ? '' : formatZeroableRp(parseInt(raw, 10)));
                 }}
-                className="w-full h-10 pl-10 pr-3.5 rounded-xl border border-slate-300 bg-white text-sm font-extrabold text-right text-slate-900 focus:outline-none focus:border-bri-blue focus:ring-2 focus:ring-bri-blue/15"
+                className="w-full h-10 pl-10 pr-3.5 rounded-xl border border-slate-300 bg-white text-[13px] font-bold font-money text-right text-slate-900 focus:outline-none focus:border-bri-blue focus:ring-2 focus:ring-bri-blue/15"
               />
             </div>
           </div>
@@ -115,9 +115,7 @@ function OpeningBalanceForm({
 
         <div className="space-y-3">
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            {isPerBranch
-              ? 'Saldo Awal Dompet, Cash Laci & Cash di Luar Per Loket'
-              : 'Uang CASH Awal Per Cabang'}
+            {isPerBranch ? 'Saldo Awal Per Loket' : 'Uang CASH Awal Per Cabang'}
           </p>
 
           {branches.map((b) => {
@@ -137,18 +135,20 @@ function OpeningBalanceForm({
                 className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-2.5"
               >
                 <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/70">
-                  <span className="text-xs font-extrabold text-slate-900 truncate">{b.name}</span>
-                  <span className="text-[11px] font-bold text-bri-blue shrink-0">
+                  <span className="text-xs font-bold text-slate-900 truncate min-w-0">
+                    {b.name}
+                  </span>
+                  <span className="text-[11px] font-bold font-money text-bri-blue whitespace-nowrap shrink-0">
                     Modal: {formatRp(estModal)}
                   </span>
                 </div>
 
                 {/* Branch Cash Awal */}
-                <div className="flex items-center justify-between gap-3">
-                  <label className="text-xs font-bold text-bri-orange truncate min-w-0">
+                <div className="flex items-center justify-between gap-2.5">
+                  <label className="text-xs font-bold text-[#9A7414] truncate min-w-0">
                     Uang Cash Laci
                   </label>
-                  <div className="relative w-40 sm:w-44 shrink-0">
+                  <div className="relative w-36 sm:w-44 shrink-0">
                     <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400 pointer-events-none">
                       Rp
                     </span>
@@ -164,18 +164,18 @@ function OpeningBalanceForm({
                           [b.id]: raw === '' ? '' : formatZeroableRp(parseInt(raw, 10)),
                         }));
                       }}
-                      className="w-full h-10 sm:h-9 pl-8 pr-2.5 rounded-lg border border-orange-300 bg-white text-xs font-extrabold text-right text-slate-900 focus:outline-none focus:border-bri-blue"
+                      className="w-full h-9 pl-8 pr-2.5 rounded-lg border border-[#D4AF37]/50 bg-white text-xs font-bold font-money text-right text-slate-900 focus:outline-none focus:border-bri-blue"
                     />
                   </div>
                 </div>
 
                 {/* Branch Cash di Luar Awal */}
                 {isPerBranch && (
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center justify-between gap-2.5">
                     <label className="text-xs font-semibold text-amber-700 truncate min-w-0">
                       Cash di Luar
                     </label>
-                    <div className="relative w-40 sm:w-44 shrink-0">
+                    <div className="relative w-36 sm:w-44 shrink-0">
                       <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400 pointer-events-none">
                         Rp
                       </span>
@@ -191,7 +191,7 @@ function OpeningBalanceForm({
                             [b.id]: raw === '' ? '' : formatZeroableRp(parseInt(raw, 10)),
                           }));
                         }}
-                        className="w-full h-10 sm:h-9 pl-8 pr-2.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-right text-slate-900 focus:outline-none focus:border-bri-blue"
+                        className="w-full h-9 pl-8 pr-2.5 rounded-lg border border-slate-300 bg-white text-xs font-bold font-money text-right text-slate-900 focus:outline-none focus:border-bri-blue"
                       />
                     </div>
                   </div>
@@ -200,11 +200,11 @@ function OpeningBalanceForm({
                 {/* Branch Wallets */}
                 {isPerBranch &&
                   bWallets.map((w) => (
-                    <div key={w.id} className="flex items-center justify-between gap-3">
+                    <div key={w.id} className="flex items-center justify-between gap-2.5">
                       <label className="text-xs font-semibold text-slate-600 truncate min-w-0">
                         {w.name}
                       </label>
-                      <div className="relative w-40 sm:w-44 shrink-0">
+                      <div className="relative w-36 sm:w-44 shrink-0">
                         <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400 pointer-events-none">
                           Rp
                         </span>
@@ -220,7 +220,7 @@ function OpeningBalanceForm({
                               [w.id]: raw === '' ? '' : formatZeroableRp(parseInt(raw, 10)),
                             }));
                           }}
-                          className="w-full h-10 sm:h-9 pl-8 pr-2.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-right text-slate-900 focus:outline-none focus:border-bri-blue"
+                          className="w-full h-9 pl-8 pr-2.5 rounded-lg border border-slate-300 bg-white text-xs font-bold font-money text-right text-slate-900 focus:outline-none focus:border-bri-blue"
                         />
                       </div>
                     </div>
@@ -295,17 +295,16 @@ export function ClosingPage() {
     <section className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 font-num items-start">
       {/* Card 1: Opening Balance */}
       <div className="treasury-card rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
-        <div className="flex items-start gap-3 pb-3.5 border-b border-slate-100">
-          <div className="w-9 h-9 rounded-xl bg-bri-light text-bri-blue flex items-center justify-center shrink-0">
+        <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+          <div className="w-8 h-8 rounded-xl bg-bri-light text-bri-blue flex items-center justify-center shrink-0">
             <WalletIcon className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <h3 className="font-extrabold text-[13px] sm:text-sm text-slate-900 leading-snug">
+            <h3 className="font-bold text-[13px] sm:text-sm text-slate-900 leading-tight truncate">
               Atur Modal / Saldo Awal Harian
             </h3>
-            <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
-              Tetapkan saldo awal dompet digital, laci cash, &amp; cash di luar (otomatis hitung
-              Modal Awal)
+            <p className="text-[11px] text-slate-500 leading-tight truncate mt-0.5">
+              Saldo awal dompet, cash &amp; cash di luar
             </p>
           </div>
         </div>
@@ -322,37 +321,33 @@ export function ClosingPage() {
       </div>
 
       {/* Card 2: Daily Closing */}
-      <div className="treasury-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-5">
-        <div className="space-y-4">
-          <div className="flex items-start gap-3 pb-3.5 border-b border-slate-100">
-            <div className="w-9 h-9 rounded-xl bg-orange-50 text-bri-orange flex items-center justify-center shrink-0">
+      <div className="treasury-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4">
+        <div className="space-y-3.5">
+          <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+            <div className="w-8 h-8 rounded-xl bg-[#FCF9EE] text-[#A8821B] flex items-center justify-center shrink-0">
               <Archive className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h3 className="font-extrabold text-[13px] sm:text-sm text-slate-900 leading-snug">
+              <h3 className="font-bold text-[13px] sm:text-sm text-slate-900 leading-tight truncate">
                 Tutup Buku Harian (Closing)
               </h3>
-              <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
-                Arsipkan laba/rugi &amp; rollover seluruh dompet + cash untuk hari baru
+              <p className="text-[11px] text-slate-500 leading-tight truncate mt-0.5">
+                Arsipkan laba/rugi &amp; rollover saldo
               </p>
             </div>
           </div>
 
-          <p className="text-xs text-slate-600 leading-relaxed">
-            Fitur ini akan <strong>mengarsipkan rekap laba/rugi hari ini</strong> (BRILink,
-            Pulsa/PPOB, dan Fee Sampingan) ke laporan Bulanan &amp; Tahunan, menjadikan seluruh{' '}
-            <strong>Saldo Akhir Dompet &amp; Cash</strong> sebagai <strong>Saldo Awal</strong> hari
-            operasional berikutnya, lalu membersihkan transaksi harian.
+          <p className="text-[11px] text-slate-500 leading-relaxed">
+            Arsipkan laba/rugi hari ini ke laporan bulanan, lalu rollover saldo akhir dompet &amp;
+            cash menjadi saldo awal hari berikutnya.
           </p>
 
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2 text-xs">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-slate-500">
-                {state.treasuryMode === 'per_branch'
-                  ? 'Total Saldo Digital Semua Loket'
-                  : 'Saldo Akhir Rekening Pusat'}
+          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2 text-xs">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-slate-500 truncate min-w-0">
+                {state.treasuryMode === 'per_branch' ? 'Saldo Digital Loket' : 'Rekening Pusat'}
               </span>
-              <strong className="text-slate-900">
+              <strong className="text-slate-900 font-money font-bold whitespace-nowrap shrink-0">
                 {formatRp(
                   state.treasuryMode === 'per_branch'
                     ? accounting.totalDigitalAll
@@ -360,19 +355,21 @@ export function ClosingPage() {
                 )}
               </strong>
             </div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-slate-500">Total Cash Laci + Di Luar</span>
-              <strong className="text-slate-900">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-slate-500 truncate min-w-0">Cash Laci &amp; Di Luar</span>
+              <strong className="text-slate-900 font-money font-bold whitespace-nowrap shrink-0">
                 {formatRp(accounting.totalCashAll + accounting.totalCashDiLuarAll)}
               </strong>
             </div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-slate-500">Total Profit Hari Ini</span>
-              <strong className="text-emerald-700">{formatRp(accounting.totalProfitAll)}</strong>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-slate-500 truncate min-w-0">Profit Hari Ini</span>
+              <strong className="text-emerald-700 font-money font-bold whitespace-nowrap shrink-0">
+                {formatRp(accounting.totalProfitAll)}
+              </strong>
             </div>
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200 text-bri-blue">
-              <span className="font-bold">Total Aset Operasional</span>
-              <strong className="text-sm font-extrabold">
+            <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-200 text-bri-blue">
+              <span className="font-bold truncate min-w-0">Total Aset</span>
+              <strong className="text-[13px] font-money font-bold whitespace-nowrap shrink-0">
                 {formatRp(accounting.totalSaldoAkhir)}
               </strong>
             </div>
@@ -391,7 +388,7 @@ export function ClosingPage() {
                 }
               )
             }
-            className="w-full h-10 inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-bri-orange to-[#FF8A3D] hover:opacity-95 text-white font-bold text-xs shadow-sm transition-all cursor-pointer"
+            className="w-full h-10 inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#B5891C] to-[#D4AF37] hover:opacity-95 text-white font-bold text-xs shadow-sm transition-all cursor-pointer"
           >
             <Archive className="w-3.5 h-3.5" />
             <span>Jalankan Tutup Buku Harian</span>

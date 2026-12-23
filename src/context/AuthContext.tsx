@@ -120,7 +120,7 @@ function createInitialDummyState(): AppState {
       {
         username: 'owner',
         password: 'owner123',
-        name: 'Owner BRILink',
+        name: 'Owner Trezva',
         role: 'owner',
         branchId: null,
       },

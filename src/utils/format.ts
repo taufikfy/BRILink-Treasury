@@ -14,7 +14,7 @@ export function getCurrentTimeHHMM(): string {
 export function formatRp(num: number | undefined | null): string {
   const n = Number(num) || 0;
   const sign = n < 0 ? '-' : '';
-  return `${sign}Rp ${Math.abs(Math.round(n)).toLocaleString('id-ID')}`;
+  return `${sign}Rp\u00A0${Math.abs(Math.round(n)).toLocaleString('id-ID')}`;
 }
 
 export function formatInputRp(num: number | undefined | null): string {
@@ -89,7 +89,7 @@ export function exportTransactionsCSV(
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `Laporan-BRILink-${tanggalOperasional}.csv`;
+  a.download = `Laporan-Trezva-${tanggalOperasional}.csv`;
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -126,7 +126,8 @@ export function printThermalReceipt(tx: Transaction, branchName: string): void {
     </head>
     <body>
       <div class="center">
-        <div class="bold" style="font-size:14px;">AGEN BRILINK</div>
+        <div class="bold" style="font-size:15px;letter-spacing:0.06em;">TREZVA</div>
+        <div style="font-size:10px;margin-bottom:2px;">TREASURY &amp; CASH MANAGEMENT</div>
         <div>${branchName}</div>
         <div>${tx.tanggal} ${tx.waktu}</div>
       </div>

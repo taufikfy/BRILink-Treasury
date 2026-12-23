@@ -12,7 +12,7 @@ interface ExtendedChatMessage extends ChatMessage {
 const WELCOME_MSG: ExtendedChatMessage = {
   id: 'welcome',
   role: 'ai',
-  text: 'Halo Owner! Saya **AI Asisten Laporan BRILink**. Saya terhubung langsung dengan data kas, transaksi, dan anomali semua cabang secara real-time. Pilih pertanyaan cepat di atas atau ketik pertanyaan Anda.',
+  text: 'Halo Owner! Saya **AI Asisten Laporan Trezva**. Saya terhubung langsung dengan data kas, transaksi, dan anomali semua cabang secara real-time. Pilih pertanyaan cepat di atas atau ketik pertanyaan Anda.',
 };
 
 const QUICK_PROMPTS = [
@@ -88,7 +88,7 @@ export function AiChatDrawer() {
             <h3 className="font-bold text-[13px] sm:text-sm leading-tight truncate">
               AI Asisten Laporan Owner
             </h3>
-            <p className="text-[10.5px] text-blue-200/80 truncate mt-0.5">
+            <p className="text-[11px] text-slate-300/80 truncate mt-0.5">
               Terhubung langsung ke data kas &amp; arsip tutup buku
             </p>
           </div>
@@ -100,7 +100,7 @@ export function AiChatDrawer() {
               {
                 id: `reset-${Date.now()}`,
                 role: 'ai',
-                text: 'Riwayat chat direset. Ada yang bisa saya bantu analisis dari data BRILink hari ini?',
+                text: 'Riwayat chat direset. Ada yang bisa saya bantu analisis dari data Trezva hari ini?',
               },
             ])
           }
@@ -151,7 +151,7 @@ export function AiChatDrawer() {
               </div>
               {!isUser && m.source && (
                 <span
-                  className={`mt-1 px-2 py-0.5 rounded-full text-[9px] font-bold ${
+                  className={`mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
                     m.source === 'gemini'
                       ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                       : 'bg-slate-100 text-slate-500 border border-slate-200'

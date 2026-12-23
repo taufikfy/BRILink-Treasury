@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { Calendar, RefreshCw } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { getBranchName } from '../../utils/format';
-import { BrandMark } from './BrandLogo';
+import { BrandLogo } from './BrandLogo';
 
 const ROUTE_META: Record<string, { title: string; subtitle: string; section: string }> = {
   '/dashboard': {
@@ -87,10 +86,10 @@ function RealtimeCapsule({ variant }: { variant: 'dark' | 'light' }) {
               }
             : {
                 label: 'Demo',
-                cls: 'bg-white/10 text-blue-100 border-white/20',
+                cls: 'bg-white/10 text-slate-200 border-white/20',
                 divider: 'bg-white/20',
                 btnHover: 'hover:bg-white/15 text-white',
-                dot: 'bg-[#5AA0E8]',
+                dot: 'bg-[#D4AF37]',
                 ping: false,
               }
       : realtimeStatus === 'live'
@@ -131,9 +130,9 @@ function RealtimeCapsule({ variant }: { variant: 'dark' | 'light' }) {
 
   return (
     <div
-      className={`inline-flex items-center h-7 rounded-full border text-[10.5px] font-bold overflow-hidden ${config.cls}`}
+      className={`inline-flex items-center h-6 rounded-full border text-[10px] font-semibold overflow-hidden ${config.cls}`}
     >
-      <span className="inline-flex items-center gap-1.5 px-2.5 whitespace-nowrap">
+      <span className="inline-flex items-center gap-1 px-2 whitespace-nowrap">
         <span className="relative flex h-1.5 w-1.5 shrink-0">
           {config.ping && (
             <span
@@ -147,7 +146,7 @@ function RealtimeCapsule({ variant }: { variant: 'dark' | 'light' }) {
 
       {isSupabaseReady && (
         <>
-          <span className={`w-px h-3.5 shrink-0 ${config.divider}`} aria-hidden="true" />
+          <span className={`w-px h-3 shrink-0 ${config.divider}`} aria-hidden="true" />
           <button
             type="button"
             disabled={syncing}
@@ -158,9 +157,9 @@ function RealtimeCapsule({ variant }: { variant: 'dark' | 'light' }) {
                 : 'Sinkronkan ulang data sekarang'
             }
             aria-label="Sinkronkan ulang data"
-            className={`h-full px-2 inline-flex items-center justify-center disabled:opacity-50 transition-colors cursor-pointer ${config.btnHover}`}
+            className={`h-full px-1.5 inline-flex items-center justify-center disabled:opacity-50 transition-colors cursor-pointer ${config.btnHover}`}
           >
-            <RefreshCw className={`w-3 h-3 ${syncing ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-2.5 h-2.5 ${syncing ? 'animate-spin' : ''}`} />
           </button>
         </>
       )}
@@ -169,27 +168,12 @@ function RealtimeCapsule({ variant }: { variant: 'dark' | 'light' }) {
 }
 
 export function MobileTopBar() {
-  const { currentUser, isOwner, state } = useAuth();
+  const { currentUser } = useAuth();
   if (!currentUser) return null;
 
-  const branchLabel = isOwner ? 'Owner' : getBranchName(state.branches, currentUser.branchId);
-
   return (
-    <header className="lg:hidden bg-gradient-to-r from-bri-navy to-bri-dark text-white px-4 pb-3 pt-safe flex items-center justify-between gap-2 sticky top-0 z-40 shadow-lg border-b border-white/10 no-print">
-      <div className="flex items-center gap-2.5 min-w-0">
-        <BrandMark className="w-9 h-9 rounded-xl p-1 shrink-0" theme="dark" />
-        <div className="min-w-0">
-          <p className="text-[15px] font-extrabold leading-tight tracking-tight truncate">
-            <span className="text-white">BRI</span>
-            <span className="text-[#5AA0E8]">Link</span>
-            <span className="text-[#E87B38]">-Treasury</span>
-          </p>
-          <p className="text-[11px] text-blue-200/85 leading-tight mt-0.5 truncate">
-            {currentUser.name} • {branchLabel}
-          </p>
-        </div>
-      </div>
-
+    <header className="lg:hidden bg-gradient-to-r from-[#0A192F] to-[#0D2B4D] text-white px-4 pb-3 pt-safe flex items-center justify-between gap-3 sticky top-0 z-40 shadow-lg border-b border-[#D4AF37]/15 no-print">
+      <BrandLogo size="sm" theme="dark" />
       <div className="shrink-0">
         <RealtimeCapsule variant="dark" />
       </div>
@@ -216,7 +200,7 @@ export function Header() {
         <p className="text-[10px] font-bold uppercase tracking-widest text-bri-blue truncate">
           {meta.section}
         </p>
-        <h1 className="text-[15px] sm:text-lg font-extrabold text-slate-900 leading-tight mt-0.5 truncate">
+        <h1 className="text-base sm:text-lg font-extrabold text-slate-900 leading-tight mt-0.5 truncate">
           {meta.title}
         </h1>
         <p className="text-xs text-slate-500 hidden sm:block mt-0.5 truncate">{meta.subtitle}</p>
@@ -224,8 +208,8 @@ export function Header() {
 
       <div className="hidden lg:flex items-center gap-2 shrink-0">
         <RealtimeCapsule variant="light" />
-        <span className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full bg-slate-100/90 border border-slate-200/80 text-slate-600 text-[11px] font-semibold whitespace-nowrap">
-          <Calendar className="w-3 h-3 text-slate-400" />
+        <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full bg-slate-100/90 border border-slate-200/80 text-slate-600 text-[10px] font-semibold whitespace-nowrap">
+          <Calendar className="w-2.5 h-2.5 text-slate-400" />
           {dateDisplay}
         </span>
       </div>

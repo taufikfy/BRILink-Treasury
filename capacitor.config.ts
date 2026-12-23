@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.brilink.treasury',
-  appName: 'BRILink-Treasury',
+  appName: 'Trezva',
   webDir: 'dist',
   server: {
     androidScheme: 'https',

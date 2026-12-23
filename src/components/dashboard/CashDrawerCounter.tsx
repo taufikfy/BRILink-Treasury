@@ -126,7 +126,7 @@ export function CashDrawerCounter({ branches, lockedBranchId }: CashDrawerCounte
     }
 
     const report = [
-      `*CEK FISIK LACI — BRILink-Treasury*`,
+      `*CEK FISIK LACI — Trezva*`,
       `Tanggal: ${state.tanggalOperasional}`,
       `Loket: ${activeBranch.name}`,
       `Petugas: ${currentUser?.name ?? '-'}`,
@@ -194,18 +194,18 @@ export function CashDrawerCounter({ branches, lockedBranchId }: CashDrawerCounte
   return (
     <div className="treasury-card rounded-2xl p-4 sm:p-5 space-y-4 no-print">
       {/* Header */}
-      <div className="space-y-3 pb-3.5 border-b border-slate-100">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-bri-light text-bri-blue flex items-center justify-center shrink-0">
+      <div className="space-y-2.5 pb-3 border-b border-slate-100">
+        <div className="flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-bri-light text-bri-blue flex items-center justify-center shrink-0">
               <Calculator className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h3 className="font-extrabold text-[13px] sm:text-sm text-slate-900 leading-snug">
-                Kalkulator Laporan &amp; Cek Fisik Laci
+              <h3 className="font-bold text-[13px] sm:text-sm text-slate-900 leading-tight truncate">
+                Kalkulator Laporan &amp; Fisik Laci
               </h3>
-              <p className="text-[11px] sm:text-xs text-slate-500 leading-relaxed mt-0.5">
-                Rekonsiliasi Modal Akhir vs Modal Awal &amp; hitung lembar uang tunai
+              <p className="text-[11px] text-slate-500 leading-tight truncate mt-0.5">
+                Cek selisih modal &amp; hitung lembar uang
               </p>
             </div>
           </div>
@@ -300,7 +300,7 @@ export function CashDrawerCounter({ branches, lockedBranchId }: CashDrawerCounte
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 font-num">
           {/* Left 2 Columns: 7 Asset Buckets (auto-filled from system, editable for physical audit) */}
           <div className="lg:col-span-2 space-y-2.5">
-            <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Cek Saldo Aktual Tiap Kantong (Otomatis dari Sistem, Bisa Diedit)
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -425,32 +425,44 @@ export function CashDrawerCounter({ branches, lockedBranchId }: CashDrawerCounte
           {/* Right Column: Shift Report Summary & Reconciliation Verdict */}
           <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-4">
             <div className="space-y-2 text-xs">
-              <div className="flex justify-between">
-                <span className="text-slate-500">Total Sebelum Fee</span>
-                <strong className="text-slate-900">{formatRp(totalSebelumFee)}</strong>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500 truncate min-w-0">Total Sebelum Fee</span>
+                <strong className="text-slate-900 font-money font-bold whitespace-nowrap shrink-0">
+                  {formatRp(totalSebelumFee)}
+                </strong>
               </div>
-              <div className="flex justify-between text-emerald-700">
-                <span>− Fee Admin / Jasa</span>
-                <strong>{formatRp(feeAdminHariIni)}</strong>
+              <div className="flex items-center justify-between gap-2 text-emerald-700">
+                <span className="truncate min-w-0">− Fee Admin / Jasa</span>
+                <strong className="font-money font-bold whitespace-nowrap shrink-0">
+                  {formatRp(feeAdminHariIni)}
+                </strong>
               </div>
-              <div className="flex justify-between text-bri-orange">
-                <span>− Fee Sampingan</span>
-                <strong>{formatRp(feeSampinganTotal)}</strong>
+              <div className="flex items-center justify-between gap-2 text-[#9A7414]">
+                <span className="truncate min-w-0">− Fee Sampingan</span>
+                <strong className="font-money font-bold whitespace-nowrap shrink-0">
+                  {formatRp(feeSampinganTotal)}
+                </strong>
               </div>
               {extraMinusBank > 0 && (
-                <div className="flex justify-between text-red-600">
-                  <span>− Minus Bank Tambahan</span>
-                  <strong>{formatRp(extraMinusBank)}</strong>
+                <div className="flex items-center justify-between gap-2 text-red-600">
+                  <span className="truncate min-w-0">− Minus Bank Tambahan</span>
+                  <strong className="font-money font-bold whitespace-nowrap shrink-0">
+                    {formatRp(extraMinusBank)}
+                  </strong>
                 </div>
               )}
 
-              <div className="pt-2 border-t border-slate-200 flex justify-between text-sm">
-                <span className="font-bold text-slate-700">Modal Akhir</span>
-                <strong className="font-extrabold text-bri-blue">{formatRp(modalAkhir)}</strong>
+              <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-2 text-[13px]">
+                <span className="font-bold text-slate-700 truncate min-w-0">Modal Akhir</span>
+                <strong className="font-money font-bold text-bri-blue whitespace-nowrap shrink-0">
+                  {formatRp(modalAkhir)}
+                </strong>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Modal Awal Kemarin</span>
-                <strong className="text-slate-800">{formatRp(modalAwalRef)}</strong>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500 truncate min-w-0">Modal Awal Kemarin</span>
+                <strong className="text-slate-800 font-money font-bold whitespace-nowrap shrink-0">
+                  {formatRp(modalAwalRef)}
+                </strong>
               </div>
 
               <div
@@ -552,17 +564,21 @@ export function CashDrawerCounter({ branches, lockedBranchId }: CashDrawerCounte
           {/* Reconciliation Result Panel */}
           <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-4">
             <div className="space-y-2.5 text-xs">
-              <div className="flex justify-between">
-                <span className="text-slate-500">Loket:</span>
-                <strong className="text-slate-800">{activeBranch.name}</strong>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500 truncate min-w-0">Loket</span>
+                <strong className="text-slate-800 truncate">{activeBranch.name}</strong>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Catatan Sistem:</span>
-                <strong className="text-bri-blue">{formatRp(systemCash)}</strong>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500 truncate min-w-0">Catatan Sistem</span>
+                <strong className="text-bri-blue font-money font-bold whitespace-nowrap shrink-0">
+                  {formatRp(systemCash)}
+                </strong>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Total Fisik Laci:</span>
-                <strong className="text-slate-900">{formatRp(physicalTotal)}</strong>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500 truncate min-w-0">Total Fisik Laci</span>
+                <strong className="text-slate-900 font-money font-bold whitespace-nowrap shrink-0">
+                  {formatRp(physicalTotal)}
+                </strong>
               </div>
 
               <div

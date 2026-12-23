@@ -85,9 +85,9 @@ export function FormPulsa() {
   return (
     <div className="treasury-card rounded-2xl p-4 sm:p-5 h-fit">
       <div className="mb-4 pb-3 border-b border-slate-100">
-        <h3 className="font-extrabold text-sm text-slate-900">Input Pulsa / Data / PPOB</h3>
-        <p className="text-[11px] text-slate-500">
-          Modal potong dompet PPOB/pusat, pembayaran masuk laci cash
+        <h3 className="font-bold text-sm text-slate-900 leading-tight">Input Pulsa / Data / PPOB</h3>
+        <p className="text-[11px] text-slate-500 truncate mt-0.5">
+          Potong dompet PPOB, bayar ke laci cash
         </p>
       </div>
 
@@ -190,7 +190,7 @@ export function FormPulsa() {
               value={modalText}
               onChange={(e) => handleCurrencyChange(setModalText)(e.target.value)}
               placeholder="20.500"
-              className="w-full h-10 px-3 rounded-xl border border-slate-300 text-xs font-bold font-num focus:ring-2 focus:ring-bri-blue outline-none"
+              className="w-full h-10 px-3 rounded-xl border border-slate-300 text-[13px] font-bold font-money focus:ring-2 focus:ring-bri-blue outline-none"
             />
           </div>
           <div>
@@ -202,7 +202,7 @@ export function FormPulsa() {
               value={jualText}
               onChange={(e) => handleCurrencyChange(setJualText)(e.target.value)}
               placeholder="23.000"
-              className="w-full h-10 px-3 rounded-xl border border-emerald-300 text-xs font-bold font-num focus:ring-2 focus:ring-emerald-500 outline-none"
+              className="w-full h-10 px-3 rounded-xl border border-emerald-300 text-[13px] font-bold font-money focus:ring-2 focus:ring-emerald-500 outline-none"
             />
           </div>
         </div>
@@ -229,7 +229,7 @@ export function FormPulsa() {
 
         <button
           type="submit"
-          className="w-full h-10 rounded-xl bg-gradient-to-r from-bri-orange to-[#FF8A3D] hover:opacity-95 text-white font-bold text-xs shadow-sm transition-all cursor-pointer"
+          className="w-full h-10 rounded-xl bg-gradient-to-r from-[#B5891C] to-[#D4AF37] hover:opacity-95 text-white font-bold text-xs shadow-sm transition-all cursor-pointer"
         >
           Simpan Transaksi Pulsa / PPOB
         </button>

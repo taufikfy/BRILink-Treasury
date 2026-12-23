@@ -122,12 +122,11 @@ export function KelolaPage() {
             <Layers className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <h3 className="font-extrabold text-[13px] sm:text-sm text-slate-900 leading-snug">
+            <h3 className="font-bold text-[13px] sm:text-sm text-slate-900 leading-tight truncate">
               Mode Operasional Saldo Treasury
             </h3>
-            <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
-              Pilih skema saldo sesuai operasional saat ini — dapat diubah kapan saja tanpa hilang
-              data
+            <p className="text-[11px] text-slate-500 leading-tight truncate mt-0.5">
+              Bisa diubah kapan saja tanpa hilang data
             </p>
           </div>
         </div>
@@ -147,7 +146,7 @@ export function KelolaPage() {
                 Per Loket (Multi-Dompet Terpisah)
               </span>
               {state.treasuryMode === 'per_branch' && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-bri-blue text-white text-[9.5px] font-bold">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-bri-blue text-white text-[10px] font-bold">
                   <CheckCircle2 className="w-3 h-3" /> Aktif
                 </span>
               )}
@@ -172,7 +171,7 @@ export function KelolaPage() {
                 1 Rekening Sharing Pusat
               </span>
               {state.treasuryMode === 'shared_central' && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-bri-blue text-white text-[9.5px] font-bold">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-bri-blue text-white text-[10px] font-bold">
                   <CheckCircle2 className="w-3 h-3" /> Aktif
                 </span>
               )}
@@ -193,11 +192,11 @@ export function KelolaPage() {
                 <Building2 className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <h3 className="font-extrabold text-[13px] sm:text-sm text-slate-900 leading-snug">
+                <h3 className="font-bold text-[13px] sm:text-sm text-slate-900 leading-tight truncate">
                   Kelola Daftar Loket / Cabang
                 </h3>
-                <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
-                  Otomatis membuat dompet default (EDC, BRImo, DANA, SeaBank, PPOB)
+                <p className="text-[11px] text-slate-500 leading-tight truncate mt-0.5">
+                  Auto-buat 5 dompet operasional default
                 </p>
               </div>
             </div>
@@ -279,7 +278,7 @@ export function KelolaPage() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
                           <p className="font-bold text-slate-900 truncate">{b.name}</p>
-                          <span className="px-1.5 py-0.5 rounded bg-bri-light text-bri-blue text-[9.5px] font-bold shrink-0">
+                          <span className="px-1.5 py-0.5 rounded bg-bri-light text-bri-blue text-[10px] font-bold shrink-0">
                             {b.hasEdc ? 'EDC' : 'Transfer'}
                           </span>
                         </div>
@@ -348,11 +347,11 @@ export function KelolaPage() {
                 <WalletIcon className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <h3 className="font-extrabold text-[13px] sm:text-sm text-slate-900 leading-snug">
+                <h3 className="font-bold text-[13px] sm:text-sm text-slate-900 leading-tight truncate">
                   Tambah Dompet Custom
                 </h3>
-                <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
-                  Tambah rekening/e-wallet khusus per loket atau dompet sharing pusat
+                <p className="text-[11px] text-slate-500 leading-tight truncate mt-0.5">
+                  Rekening/e-wallet khusus loket atau pusat
                 </p>
               </div>
             </div>
@@ -411,11 +410,11 @@ export function KelolaPage() {
               <Users className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h3 className="font-extrabold text-[13px] sm:text-sm text-slate-900 leading-snug">
+              <h3 className="font-bold text-[13px] sm:text-sm text-slate-900 leading-tight truncate">
                 Kelola User Admin
               </h3>
-              <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
-                Daftarkan operator kasir terkunci per loket
+              <p className="text-[11px] text-slate-500 leading-tight truncate mt-0.5">
+                Akun operator terkunci per loket
               </p>
             </div>
           </div>
@@ -464,7 +463,7 @@ export function KelolaPage() {
             <button
               type="submit"
               disabled={busyUser}
-              className="w-full h-10 inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-bri-orange to-[#FF8A3D] hover:opacity-95 disabled:opacity-60 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
+              className="w-full h-10 inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#B5891C] to-[#D4AF37] hover:opacity-95 disabled:opacity-60 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
             >
               <UserPlus className="w-3.5 h-3.5" />
               <span>{busyUser ? 'Mendaftarkan...' : 'Tambah Admin Cabang'}</span>
@@ -480,7 +479,7 @@ export function KelolaPage() {
                 <div className="min-w-0 flex-1">
                   <p className="font-bold text-slate-900 truncate">{u.name}</p>
                   <p className="text-[11px] text-slate-500 truncate mt-0.5">{u.username}</p>
-                  <p className="text-[10.5px] font-semibold text-bri-blue/80 mt-0.5 truncate">
+                  <p className="text-[11px] font-semibold text-bri-blue/80 mt-0.5 truncate">
                     {u.role === 'owner'
                       ? 'Super User (Owner)'
                       : getBranchName(state.branches, u.branchId)}

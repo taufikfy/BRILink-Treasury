@@ -88,9 +88,9 @@ export function FormMutasi({ prefill, onConsumePrefill }: FormMutasiProps) {
   return (
     <div className="treasury-card rounded-2xl p-4 sm:p-5 h-fit">
       <div className="mb-4 pb-3 border-b border-slate-100">
-        <h3 className="font-extrabold text-sm text-slate-900">Catat Mutasi Kas &amp; Dompet</h3>
-        <p className="text-[11px] text-slate-500">
-          Transfer antar dompet, setor/drop cash, cash di luar, atau suntik modal
+        <h3 className="font-bold text-sm text-slate-900 leading-tight">Catat Mutasi Kas &amp; Dompet</h3>
+        <p className="text-[11px] text-slate-500 truncate mt-0.5">
+          Transfer dompet, setor, drop &amp; modal
         </p>
       </div>
       <form onSubmit={handleSubmit} className="space-y-3.5">
@@ -191,7 +191,7 @@ export function FormMutasi({ prefill, onConsumePrefill }: FormMutasiProps) {
               setNominalText(val ? formatInputRp(val) : '');
             }}
             placeholder="1.000.000"
-            className="w-full h-10 px-3 rounded-xl border border-slate-300 text-xs font-extrabold font-num"
+            className="w-full h-10 px-3 rounded-xl border border-slate-300 text-[13px] font-bold font-money"
           />
         </div>
 

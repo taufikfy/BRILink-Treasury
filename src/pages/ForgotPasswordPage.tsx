@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowLeft, Mail, MailCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { BrandLogo } from '../components/layout/BrandLogo';
+import { BrandLogoVertical } from '../components/layout/BrandLogo';
 import { useAuth } from '../context/AuthContext';
 
 export function ForgotPasswordPage() {
@@ -22,15 +22,15 @@ export function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-bri-navy via-bri-dark to-bri-blue">
+    <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#0A192F] via-[#0B223E] to-[#0D2B4D]">
       <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 border border-slate-200/80 space-y-6">
         <div className="text-center space-y-2">
-          <div className="flex justify-center mb-1">
-            <BrandLogo size="md" theme="light" />
+          <div className="flex justify-center mb-2">
+            <BrandLogoVertical size="sm" theme="light" />
           </div>
           <h1 className="text-xl font-extrabold text-slate-900">Reset Password</h1>
           <p className="text-xs text-slate-500">
-            Masukkan email akun BRILink-Treasury Anda untuk menerima tautan pemulihan
+            Masukkan email akun Trezva Anda untuk menerima tautan pemulihan
           </p>
         </div>
 

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <defs>
+    <linearGradient id="tz-navy-v" x1="50" y1="6" x2="50" y2="94" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#14365E" />
+      <stop offset="45%" stop-color="#0D2B4D" />
+      <stop offset="100%" stop-color="#081529" />
+    </linearGradient>
+    <linearGradient id="tz-navy-deep" x1="50" y1="10" x2="50" y2="94" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0D2B4D" />
+      <stop offset="100%" stop-color="#071224" />
+    </linearGradient>
+    <linearGradient id="tz-gold-h" x1="12" y1="22" x2="88" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#B88B1C" />
+      <stop offset="30%" stop-color="#E7CA63" />
+      <stop offset="50%" stop-color="#D4AF37" />
+      <stop offset="70%" stop-color="#E7CA63" />
+      <stop offset="100%" stop-color="#B88B1C" />
+    </linearGradient>
+    <linearGradient id="tz-gold-v" x1="50" y1="32" x2="50" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F0D576" />
+      <stop offset="50%" stop-color="#D4AF37" />
+      <stop offset="100%" stop-color="#B08418" />
+    </linearGradient>
+  </defs>
+
+  <!-- Falcon Head Crest (facing left) -->
+  <path d="M39.8 18.8C44.8 16.4 49.4 13.8 54.6 13.4C57.6 13.2 60.4 13.5 62.2 14.2C58.8 16.8 54.4 22.8 50 28.6C47.5 24.4 44.3 20.6 39.8 18.8Z" fill="url(#tz-navy-v)" />
+  <path d="M54.6 13.4C57.6 13.2 60.4 13.5 62.2 14.2C58.8 16.8 54.4 22.8 50 28.6C51.2 21.8 53 16.8 54.6 13.4Z" fill="#081529" />
+
+  <!-- Left Upper Wing -->
+  <path d="M4.5 6L41.8 23.2L48.1 31.6L42.3 39.6L36.2 30.8L10.4 18.4L4.5 6Z" fill="url(#tz-navy-v)" />
+  <path d="M6.8 8.3L39.6 25.4L45.1 34.4L44.1 35.9L38.3 26.8L8.8 11.4L6.8 8.3Z" fill="url(#tz-gold-h)" />
+  <path d="M9.6 13.4L37.4 27.9L43.2 37.6L42.3 39.6L36.2 30.8L10.4 18.4L9.6 13.4Z" fill="#071224" />
+
+  <!-- Right Upper Wing -->
+  <path d="M95.5 6L58.2 23.2L51.9 31.6L57.7 39.6L63.8 30.8L89.6 18.4L95.5 6Z" fill="url(#tz-navy-v)" />
+  <path d="M93.2 8.3L60.4 25.4L54.9 34.4L55.9 35.9L61.7 26.8L91.2 11.4L93.2 8.3Z" fill="url(#tz-gold-h)" />
+  <path d="M90.4 13.4L62.6 27.9L56.8 37.6L57.7 39.6L63.8 30.8L89.6 18.4L90.4 13.4Z" fill="#071224" />
+
+  <!-- Left Lower Wing (Gold Top / Midnight Sapphire Bottom) -->
+  <path d="M13.6 24.4L34.4 33.8L41.1 43.2L20.2 35.8L13.6 24.4Z" fill="#071224" />
+  <path d="M13.6 24.4L34.4 33.8L41.1 43.2L32.8 36.2L19.6 30.4L13.6 24.4Z" fill="url(#tz-gold-h)" />
+
+  <!-- Right Lower Wing (Gold Top / Midnight Sapphire Bottom) -->
+  <path d="M86.4 24.4L65.6 33.8L58.9 43.2L79.8 35.8L86.4 24.4Z" fill="#071224" />
+  <path d="M86.4 24.4L65.6 33.8L58.9 43.2L67.2 36.2L80.4 30.4L86.4 24.4Z" fill="url(#tz-gold-h)" />
+
+  <!-- Center Faceted Gold Diamond -->
+  <polygon points="50,34.4 44.2,42.8 50,42.8" fill="#F4DC82" />
+  <polygon points="50,34.4 55.8,42.8 50,42.8" fill="#D4AF37" />
+  <polygon points="44.2,42.8 50,51.2 50,42.8" fill="#C59B27" />
+  <polygon points="55.8,42.8 50,51.2 50,42.8" fill="#A87E16" />
+
+  <!-- Left Vertical Pillar Blade -->
+  <path d="M42.7 45.4L48.4 53.6V92.8L44.2 87.2L40.6 48.2L42.7 45.4Z" fill="url(#tz-navy-deep)" />
+  <path d="M43.2 47.4L44.5 49.4L47.9 89.2L46.9 87.4L43.2 47.4Z" fill="url(#tz-gold-v)" />
+  <path d="M44.5 49.4L48.4 53.6V89.2L44.5 49.4Z" fill="#113157" opacity="0.65" />
+
+  <!-- Right Vertical Pillar Blade -->
+  <path d="M57.3 45.4L51.6 53.6V92.8L55.8 87.2L59.4 48.2L57.3 45.4Z" fill="url(#tz-navy-deep)" />
+  <path d="M56.8 47.4L55.5 49.4L52.1 89.2L53.1 87.4L56.8 47.4Z" fill="url(#tz-gold-v)" />
+  <path d="M55.5 49.4L51.6 53.6V89.2L55.5 49.4Z" fill="#113157" opacity="0.65" />
+</svg>

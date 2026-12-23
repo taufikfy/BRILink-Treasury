@@ -18,10 +18,12 @@ export function BrilinkPage() {
       <FormBrilink />
 
       <div className="lg:col-span-2 treasury-card rounded-2xl overflow-hidden h-fit">
-        <div className="p-4 sm:px-5 border-b border-slate-100 flex items-center justify-between">
-          <div>
-            <h3 className="font-extrabold text-sm text-slate-900">Riwayat Transaksi BRILink</h3>
-            <p className="text-[11px] text-slate-500">Daftar transaksi operasional hari ini</p>
+        <div className="px-4 py-3.5 sm:px-5 border-b border-slate-100 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h3 className="font-bold text-sm text-slate-900 leading-tight truncate">
+              Riwayat Transaksi BRILink
+            </h3>
+            <p className="text-[11px] text-slate-500 truncate mt-0.5">Operasional hari ini</p>
           </div>
           <span className="px-2.5 py-1 rounded-full bg-bri-light text-bri-blue border border-blue-200/70 text-[11px] font-extrabold font-num">
             {list.length} Trx
@@ -29,7 +31,7 @@ export function BrilinkPage() {
         </div>
         <div className="overflow-x-auto">
           <table className="treasury-table font-num">
-            <thead className="bg-slate-50/90 text-slate-500 uppercase text-[9.5px] sm:text-[10px] font-bold tracking-wider border-b border-slate-200/70">
+            <thead className="bg-slate-50/90 text-slate-500 uppercase text-[10px] font-bold tracking-wider border-b border-slate-200/70">
               <tr>
                 <th className="px-2.5 sm:px-3 py-2.5">Waktu / Loket</th>
                 <th className="px-2.5 sm:px-3 py-2.5">Jenis &amp; Dompet</th>
@@ -58,7 +60,7 @@ export function BrilinkPage() {
                       <td className="px-2.5 sm:px-3 py-2.5">
                         <div className="flex items-center gap-1.5">
                           <span
-                            className={`inline-block px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10px] font-bold ${
+                            className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
                               isTarikType(tx.jenis)
                                 ? 'bg-orange-100 text-bri-orange'
                                 : 'bg-bri-light text-bri-blue'
@@ -67,7 +69,7 @@ export function BrilinkPage() {
                             {tx.jenis}
                           </span>
                           {walletLabel && (
-                            <span className="text-[9.5px] font-semibold text-slate-400">
+                            <span className="text-[10px] font-semibold text-slate-400">
                               • {walletLabel}
                             </span>
                           )}

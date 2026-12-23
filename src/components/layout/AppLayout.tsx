@@ -9,7 +9,7 @@ export function AppLayout() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-[#F4F7FB]">
+    <div className="min-h-screen flex flex-col lg:flex-row bg-[#F7F8FA]">
       <ConfirmModal />
 
       <MobileTopBar />

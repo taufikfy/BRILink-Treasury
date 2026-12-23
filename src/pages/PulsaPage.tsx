@@ -99,10 +99,12 @@ export function PulsaPage() {
           <FormPulsa />
 
           <div className="lg:col-span-2 treasury-card rounded-2xl overflow-hidden h-fit">
-            <div className="p-4 sm:px-5 border-b border-slate-100 flex items-center justify-between">
-              <div>
-                <h3 className="font-extrabold text-sm text-slate-900">Riwayat Pulsa / Data / PPOB</h3>
-                <p className="text-[11px] text-slate-500">Penjualan produk digital &amp; PPOB hari ini</p>
+            <div className="px-4 py-3.5 sm:px-5 border-b border-slate-100 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="font-bold text-sm text-slate-900 leading-tight truncate">
+                  Riwayat Pulsa / Data / PPOB
+                </h3>
+                <p className="text-[11px] text-slate-500 truncate mt-0.5">Penjualan hari ini</p>
               </div>
               <span className="px-2.5 py-1 rounded-full bg-orange-50 text-bri-orange border border-orange-200/80 text-[11px] font-extrabold font-num">
                 {pulsaList.length} Trx
@@ -110,7 +112,7 @@ export function PulsaPage() {
             </div>
             <div className="overflow-x-auto">
               <table className="treasury-table font-num">
-                <thead className="bg-slate-50/90 text-slate-500 uppercase text-[9.5px] sm:text-[10px] font-bold tracking-wider border-b border-slate-200/70">
+                <thead className="bg-slate-50/90 text-slate-500 uppercase text-[10px] font-bold tracking-wider border-b border-slate-200/70">
                   <tr>
                     <th className="px-2.5 sm:px-3 py-2.5">Waktu / Loket</th>
                     <th className="px-2.5 sm:px-3 py-2.5">Produk &amp; Dompet</th>
@@ -140,11 +142,11 @@ export function PulsaPage() {
                           </td>
                           <td className="px-2.5 sm:px-3 py-2.5">
                             <div className="flex items-center gap-1.5">
-                              <span className="inline-block px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10px] font-bold bg-orange-100 text-bri-orange">
+                              <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-bri-orange">
                                 {tx.jenis}
                               </span>
                               {walletLabel && (
-                                <span className="text-[9.5px] font-semibold text-slate-400">
+                                <span className="text-[10px] font-semibold text-slate-400">
                                   • {walletLabel}
                                 </span>
                               )}
@@ -213,11 +215,11 @@ export function PulsaPage() {
           {/* Form Pendapatan Sampingan / Titipan (Warung, Parfum, Lampu) */}
           <div className="treasury-card rounded-2xl p-4 sm:p-5 h-fit">
             <div className="mb-4 pb-3 border-b border-slate-100">
-              <h3 className="font-extrabold text-sm text-slate-900">
+              <h3 className="font-bold text-sm text-slate-900 leading-tight truncate">
                 Catat Fee Sampingan / Titipan
               </h3>
-              <p className="text-[11px] text-slate-500">
-                Fee Warung, Parfum Titipan, &amp; Lampu — masuk laci &amp; otomatis direkap Owner
+              <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                Warung, Parfum &amp; Lampu masuk laci
               </p>
             </div>
 
@@ -274,7 +276,7 @@ export function PulsaPage() {
                     setSideFeeText(n ? formatInputRp(n) : '');
                   }}
                   placeholder="10.000"
-                  className="w-full h-10 px-3 rounded-xl border border-emerald-300 text-xs font-extrabold font-num focus:ring-2 focus:ring-emerald-500 outline-none"
+                  className="w-full h-10 px-3 rounded-xl border border-emerald-300 text-[13px] font-bold font-money focus:ring-2 focus:ring-emerald-500 outline-none"
                 />
                 <div className="flex flex-wrap gap-1.5 mt-2">
                   {[2000, 5000, 10000, 15000, 20000].map((val) => (
@@ -313,12 +315,12 @@ export function PulsaPage() {
           {/* Riwayat Sampingan */}
           <div className="lg:col-span-2 treasury-card rounded-2xl overflow-hidden h-fit">
             <div className="p-4 sm:px-5 border-b border-slate-100 flex items-center justify-between">
-              <div>
-                <h3 className="font-extrabold text-sm text-slate-900">
+              <div className="min-w-0">
+                <h3 className="font-bold text-sm text-slate-900 leading-tight truncate">
                   Riwayat Fee Sampingan / Titipan
                 </h3>
-                <p className="text-[11px] text-slate-500">
-                  Otomatis masuk ke Rekap Owner &amp; Kalkulator Laporan Shift
+                <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                  Masuk rekap Owner &amp; laporan shift
                 </p>
               </div>
               <span className="px-2.5 py-1 rounded-full bg-bri-light text-bri-blue border border-blue-200/70 text-[11px] font-extrabold font-num">
@@ -327,7 +329,7 @@ export function PulsaPage() {
             </div>
             <div className="overflow-x-auto">
               <table className="treasury-table font-num">
-                <thead className="bg-slate-50/90 text-slate-500 uppercase text-[9.5px] sm:text-[10px] font-bold tracking-wider border-b border-slate-200/70">
+                <thead className="bg-slate-50/90 text-slate-500 uppercase text-[10px] font-bold tracking-wider border-b border-slate-200/70">
                   <tr>
                     <th className="px-2.5 sm:px-3 py-2.5">Waktu / Loket</th>
                     <th className="px-2.5 sm:px-3 py-2.5">Kategori</th>
@@ -353,7 +355,7 @@ export function PulsaPage() {
                           </p>
                         </td>
                         <td className="px-2.5 sm:px-3 py-2.5">
-                          <span className="inline-block px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10px] font-bold bg-orange-100 text-bri-orange">
+                          <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-bri-orange">
                             Fee {tx.jenis}
                           </span>
                         </td>

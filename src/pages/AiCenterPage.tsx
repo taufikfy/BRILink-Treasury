@@ -78,7 +78,7 @@ export function AiCenterPage() {
               <span className="hidden sm:inline truncate">{t.label}</span>
               {typeof t.badge === 'number' && t.badge > 0 && (
                 <span
-                  className={`min-w-4 h-4 px-1 rounded-full text-[9px] font-extrabold font-num inline-flex items-center justify-center shrink-0 ${
+                  className={`min-w-4 h-4 px-1 rounded-full text-[10px] font-extrabold font-num inline-flex items-center justify-center shrink-0 ${
                     active ? 'bg-bri-orange text-white' : 'bg-red-500 text-white'
                   }`}
                 >

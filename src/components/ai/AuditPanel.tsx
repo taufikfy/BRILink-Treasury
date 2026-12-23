@@ -97,12 +97,11 @@ export function AuditPanel() {
               <ShieldCheck className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h3 className="font-extrabold text-[13px] sm:text-sm text-slate-900 leading-snug">
+              <h3 className="font-bold text-[13px] sm:text-sm text-slate-900 leading-tight truncate">
                 Deteksi Transaksi Mencurigakan
               </h3>
-              <p className="text-[11px] sm:text-xs text-slate-500 leading-relaxed mt-0.5">
-                Pantau otomatis fee anomali, duplikat (&lt;2 mnt), nominal &ge; Rp 5jt, &amp; jam
-                tidak wajar
+              <p className="text-[11px] text-slate-500 leading-tight truncate mt-0.5">
+                Fee anomali, duplikat, nominal &ge; Rp 5jt
               </p>
             </div>
           </div>
@@ -123,13 +122,13 @@ export function AuditPanel() {
           <div className="p-4 rounded-2xl bg-bri-light/70 border border-blue-200/80 text-xs text-slate-700 leading-relaxed space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 font-extrabold text-bri-blue uppercase tracking-wider text-[10.5px]">
+                <span className="inline-flex items-center gap-1.5 font-extrabold text-bri-blue uppercase tracking-wider text-[11px]">
                   <Sparkles className="w-3.5 h-3.5 text-bri-orange" />
                   Investigasi Deep Audit AI
                 </span>
                 {auditResult && (
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold ${
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                       auditResult.source === 'gemini'
                         ? 'bg-emerald-100 text-emerald-700'
                         : 'bg-slate-200 text-slate-600'
@@ -156,7 +155,7 @@ export function AuditPanel() {
               </p>
             ) : (
               <div
-                className="space-y-1.5 text-[12px] leading-relaxed"
+                className="space-y-1.5 text-xs leading-relaxed"
                 dangerouslySetInnerHTML={{
                   __html: formatSimpleMarkdown(auditResult?.text ?? ''),
                 }}
@@ -207,7 +206,7 @@ export function AuditPanel() {
                     {f.tx.nomor ? ` • ${f.tx.nomor}` : ''}
                   </p>
 
-                  <ul className="space-y-1 text-[11.5px] text-slate-700 pl-3.5 list-disc">
+                  <ul className="space-y-1 text-xs text-slate-700 pl-3.5 list-disc">
                     {f.reasons.map((r, i) => (
                       <li key={i}>{r}</li>
                     ))}

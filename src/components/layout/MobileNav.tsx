@@ -50,7 +50,7 @@ export function MobileNav({ onOpenDrawer }: MobileNavProps) {
                   <Icon className="w-[18px] h-[18px]" />
                   <span className="text-[10px] mt-0.5 leading-tight">{item.label}</span>
                   {typeof item.badge === 'number' && item.badge > 0 && (
-                    <span className="absolute top-0.5 right-2.5 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-extrabold font-num flex items-center justify-center shadow-xs">
+                    <span className="absolute top-0.5 right-2.5 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[10px] font-bold font-num flex items-center justify-center shadow-xs">
                       {item.badge}
                     </span>
                   )}

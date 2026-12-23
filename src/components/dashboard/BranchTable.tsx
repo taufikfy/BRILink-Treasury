@@ -43,18 +43,17 @@ export function BranchTable({
 
   return (
     <div className="treasury-card rounded-2xl overflow-hidden">
-      <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-start gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-bri-light text-bri-blue flex items-center justify-center shrink-0 mt-0.5">
+      <div className="px-4 py-3.5 sm:px-5 sm:py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-xl bg-bri-light text-bri-blue flex items-center justify-center shrink-0">
             <Building className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <h3 className="font-extrabold text-[13px] sm:text-sm text-slate-900 leading-snug">
+            <h3 className="font-bold text-[13px] sm:text-sm text-slate-900 leading-tight truncate">
               Rekap Aset &amp; Profit Per Loket
             </h3>
-            <p className="text-[11px] sm:text-xs text-slate-500 leading-relaxed mt-0.5">
-              Monitoring real-time dompet digital, laci cash, fee agen, dan fee sampingan
-              (Warung/Parfum/Lampu)
+            <p className="text-[11px] text-slate-500 leading-tight truncate mt-0.5">
+              Dompet digital, cash &amp; profit real-time
             </p>
           </div>
         </div>
@@ -74,7 +73,7 @@ export function BranchTable({
 
       <div className="overflow-x-auto">
         <table className="treasury-table font-num">
-          <thead className="bg-slate-50/90 text-slate-500 uppercase text-[9.5px] sm:text-[10px] font-bold tracking-wider border-b border-slate-200/70">
+          <thead className="bg-slate-50/90 text-slate-500 uppercase text-[10px] font-bold tracking-wider border-b border-slate-200/70">
             <tr>
               <th className="px-3.5 sm:px-5 py-2.5 sm:py-3">Loket &amp; Status</th>
               {isPerBranch && (
@@ -108,7 +107,7 @@ export function BranchTable({
                     <div className="flex items-center gap-1.5">
                       <p className="font-bold text-slate-900">{b.name}</p>
                       <span
-                        className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
                           b.hasEdc
                             ? 'bg-bri-light text-bri-blue'
                             : 'bg-slate-100 text-slate-500'
@@ -127,7 +126,7 @@ export function BranchTable({
                   {isPerBranch && (
                     <td className="px-2.5 sm:px-4 py-2.5 sm:py-3 text-right font-semibold text-bri-blue">
                       {formatRp(b.totalDigitalAkhir)}
-                      <p className="text-[9.5px] font-normal text-slate-400">
+                      <p className="text-[10px] font-normal text-slate-400">
                         {b.wallets.length} dompet
                       </p>
                     </td>
@@ -135,7 +134,7 @@ export function BranchTable({
                   <td className="px-2.5 sm:px-4 py-2.5 sm:py-3 text-right font-extrabold text-slate-900">
                     {formatRp(b.cashAkhir)}
                     {b.cashDiLuarAkhir > 0 && (
-                      <p className="text-[9.5px] font-semibold text-amber-600">
+                      <p className="text-[10px] font-semibold text-amber-600">
                         Di luar: {formatRp(b.cashDiLuarAkhir)}
                       </p>
                     )}
@@ -148,7 +147,7 @@ export function BranchTable({
                   <td className="px-2.5 sm:px-4 py-2.5 sm:py-3 text-right font-bold text-emerald-700">
                     {formatRp(profitJasa)}
                     {b.minusBank > 0 && (
-                      <p className="text-[9.5px] font-normal text-red-500">
+                      <p className="text-[10px] font-normal text-red-500">
                         Min. Bank: -{formatRp(b.minusBank)}
                       </p>
                     )}
@@ -156,7 +155,7 @@ export function BranchTable({
                   <td className="px-2.5 sm:px-4 py-2.5 sm:py-3 text-right font-bold text-bri-orange">
                     {formatRp(b.profitSampingan)}
                     {sideEntries.length > 0 && (
-                      <p className="text-[9.5px] font-normal text-slate-400">
+                      <p className="text-[10px] font-normal text-slate-400">
                         {sideEntries.map(([k, v]) => `${k}: ${formatRp(v)}`).join(' · ')}
                       </p>
                     )}
